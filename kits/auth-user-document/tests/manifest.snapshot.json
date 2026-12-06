@@ -1,0 +1,164 @@
+{
+  "functions": [
+    {
+      "name": "backfillUsers",
+      "trigger": "taskQueue"
+    },
+    {
+      "name": "onUserCreatedDoc",
+      "trigger": "auth",
+      "eventType": "google.firebase.auth.user.v2.created"
+    },
+    {
+      "name": "onUserDeletedDoc",
+      "trigger": "auth",
+      "eventType": "google.firebase.auth.user.v2.deleted"
+    }
+  ],
+  "params": [
+    {
+      "name": "USERS_COLLECTION",
+      "label": "Users collection",
+      "description": "The collection that holds one document per user, named by the user's uid. A nested collection works too (`tenants/acme/users`).",
+      "type": "string",
+      "default": "users"
+    },
+    {
+      "name": "DATABASE",
+      "label": "Firestore database",
+      "description": "The id of the Firestore database that holds the collection.",
+      "type": "string",
+      "default": "(default)"
+    },
+    {
+      "name": "FIELDS",
+      "label": "Fields to copy",
+      "description": "What the document gets from the account. `uid` is always written. A value the account does not have is left out, never written as null.",
+      "input": {
+        "multiSelect": {
+          "options": [
+            {
+              "label": "Email",
+              "value": "email"
+            },
+            {
+              "label": "Display name",
+              "value": "displayName"
+            },
+            {
+              "label": "Photo URL",
+              "value": "photoURL"
+            },
+            {
+              "label": "Phone number",
+              "value": "phoneNumber"
+            },
+            {
+              "label": "Email verified",
+              "value": "emailVerified"
+            },
+            {
+              "label": "Sign-in providers",
+              "value": "providerIds"
+            },
+            {
+              "label": "Creation time",
+              "value": "createdAt"
+            }
+          ]
+        }
+      },
+      "type": "list",
+      "default": [
+        "email",
+        "displayName",
+        "photoURL",
+        "createdAt"
+      ]
+    },
+    {
+      "name": "EXTRA_FIELDS",
+      "label": "Extra fields",
+      "description": "A JSON object of fixed values added to every new document, for example `{\"role\":\"user\"}`. The account's fields win over a key with the same name; `uid` cannot be set. Empty: none.",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "name": "ON_EXISTING",
+      "label": "When the document already exists",
+      "description": "Merge missing adds only the fields the document lacks, so what your app wrote first always wins. Skip leaves the document as it is.",
+      "input": {
+        "select": {
+          "options": [
+            {
+              "label": "Merge missing fields",
+              "value": "merge-missing"
+            },
+            {
+              "label": "Skip",
+              "value": "skip"
+            }
+          ]
+        }
+      },
+      "type": "string",
+      "default": "merge-missing"
+    },
+    {
+      "name": "ON_DELETE",
+      "label": "When the account is deleted",
+      "description": "Keep leaves the document, Delete deletes it, Mark sets `deletedAt` on it. Leave Keep if the Delete User Data kit already removes the user's data.",
+      "input": {
+        "select": {
+          "options": [
+            {
+              "label": "Keep",
+              "value": "keep"
+            },
+            {
+              "label": "Delete",
+              "value": "delete"
+            },
+            {
+              "label": "Mark with deletedAt",
+              "value": "mark"
+            }
+          ]
+        }
+      },
+      "type": "string",
+      "default": "keep"
+    },
+    {
+      "name": "BACKFILL",
+      "label": "Create documents for existing users",
+      "description": "After the first install, create the documents of the accounts that already exist (one read per account, one write per missing document).",
+      "type": "boolean",
+      "default": false
+    }
+  ],
+  "roles": [
+    "roles/datastore.user",
+    "roles/firebaseauth.viewer",
+    "roles/cloudtasks.enqueuer",
+    "roles/eventarc.eventReceiver",
+    "roles/run.invoker"
+  ],
+  "apis": [
+    {
+      "api": "firestore.googleapis.com",
+      "reason": "Holds the user documents."
+    },
+    {
+      "api": "identitytoolkit.googleapis.com",
+      "reason": "Firebase Authentication: the user events and the account list of the backfill."
+    },
+    {
+      "api": "cloudtasks.googleapis.com",
+      "reason": "Needed for task queue functions"
+    }
+  ],
+  "lifecycleHooks": [
+    "afterFirstDeploy"
+  ]
+}
