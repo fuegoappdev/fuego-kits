@@ -2,7 +2,9 @@
  * Copyright 2020 Stripe, Inc.
  * Modified by Fuego, 2026: a function kit. `admin` is the kit's ../admin
  * (firebase-admin 14 has no namespaced API); the snapshot and the params of a
- * 2nd gen Firestore event, passed in by src/index.ts.
+ * 2nd gen Firestore event, passed in by src/index.ts. The mobile creates
+ * carry the checkout document's id as their idempotency key, as the web
+ * checkout session already did.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -225,28 +227,35 @@ export const handleCheckoutSessionCreation = async (
         }
         const paymentIntent = await stripe.paymentIntents.create(
           paymentIntentCreateParams,
+          { idempotencyKey: context.params.id },
         );
         // @ts-ignore
         paymentIntentClientSecret = paymentIntent.client_secret;
       } else if (mode === 'setup') {
-        const setupIntent = await stripe.setupIntents.create({
-          customer,
-          metadata,
-          payment_method_types: payment_method_types ?? ['card'],
-        });
+        const setupIntent = await stripe.setupIntents.create(
+          {
+            customer,
+            metadata,
+            payment_method_types: payment_method_types ?? ['card'],
+          },
+          { idempotencyKey: context.params.id },
+        );
         // @ts-ignore
         setupIntentClientSecret = setupIntent.client_secret;
       } else if (mode === 'subscription') {
-        const subscription = await stripe.subscriptions.create({
-          customer,
-          items: [{ price }],
-          trial_period_days: trial_period_days,
-          payment_behavior: 'default_incomplete',
-          expand: ['latest_invoice.payment_intent'],
-          metadata: {
-            firebaseUserUID: context.params.id,
+        const subscription = await stripe.subscriptions.create(
+          {
+            customer,
+            items: [{ price }],
+            trial_period_days: trial_period_days,
+            payment_behavior: 'default_incomplete',
+            expand: ['latest_invoice.payment_intent'],
+            metadata: {
+              firebaseUserUID: context.params.id,
+            },
           },
-        });
+          { idempotencyKey: context.params.id },
+        );
 
         paymentIntentClientSecret =
           // @ts-ignore

@@ -138,7 +138,10 @@ describe("createCustomer", () => {
         stripe().when("customers.create", () => ({ id: "cus_new", email: "ada@example.com", livemode: false }));
         await kit.createCustomer.run({ data: user } as never);
         expect(stripe().calls).toEqual([
-            { method: "customers.create", args: [{ metadata: { firebaseUID: "uid_1" }, email: "ada@example.com", phone: "+390000000" }] },
+            {
+                method: "customers.create",
+                args: [{ metadata: { firebaseUID: "uid_1" }, email: "ada@example.com", phone: "+390000000" }, { idempotencyKey: "firebase-customer-uid_1" }],
+            },
         ]);
         expect(h.state.db.plainWrites()).toEqual([
             {
@@ -154,8 +157,27 @@ describe("createCustomer", () => {
         setInstanceEnv({ SYNC_USERS_ON_CREATE: "Sync" });
         stripe().when("customers.create", () => ({ id: "cus_live", email: null, livemode: true }));
         await kit.createCustomer.run({ data: { uid: "uid_2" } } as never);
-        expect(stripe().calls[0]!.args).toEqual([{ metadata: { firebaseUID: "uid_2" } }]);
+        expect(stripe().calls[0]!.args).toEqual([{ metadata: { firebaseUID: "uid_2" } }, { idempotencyKey: "firebase-customer-uid_2" }]);
         expect(h.state.db.plainWrites()[0]!.data).toEqual({ email: null, stripeId: "cus_live", stripeLink: "https://dashboard.stripe.com/customers/cus_live" });
+    });
+
+    it("a user who already has a Stripe customer gets no second one", async () => {
+        setInstanceEnv({ SYNC_USERS_ON_CREATE: "Sync" });
+        h.state.db.seed("customers/uid_1", { email: "ada@example.com", stripeId: "cus_1" });
+        await kit.createCustomer.run({ data: user } as never);
+        await kit.createCustomer.run({ data: user } as never);
+        expect(stripe().calls).toEqual([]);
+        expect(h.state.db.writes).toEqual([]);
+    });
+
+    it("the same event delivered twice sends the same idempotency key", async () => {
+        setInstanceEnv({ SYNC_USERS_ON_CREATE: "Sync" });
+        // As if the mapping of the first delivery had not been written: the second creates again.
+        stripe().when("customers.create", () => ({ id: "cus_new", email: "ada@example.com", livemode: false }));
+        await kit.createCustomer.run({ data: user } as never);
+        h.state.db.docs.delete("customers/uid_1");
+        await kit.createCustomer.run({ data: user } as never);
+        expect(stripe().calls.map((c) => c.args[1])).toEqual([{ idempotencyKey: "firebase-customer-uid_1" }, { idempotencyKey: "firebase-customer-uid_1" }]);
     });
 
     it("a Stripe failure is logged and writes nothing", async () => {
@@ -249,13 +271,16 @@ describe("createCheckoutSession, web", () => {
         expect(stripe().calls[0]!.args[0]).toMatchObject({ shipping_address_collection: { allowed_countries: ["IT", "FR"] } });
     });
 
-    it("a user with no Stripe customer gets one on the fly, created without an idempotency key", async () => {
+    it("a user with no Stripe customer gets one on the fly, keyed on the user id", async () => {
         h.state.db.docs.delete("customers/uid_1");
         stripe().when("customers.create", () => ({ id: "cus_new", email: "ada@example.com", livemode: false }));
         stripe().when("checkout.sessions.create", () => session);
         await createCheckout({ price: "price_monthly", ...urls });
         expect(stripe().calls.map((c) => c.method)).toEqual(["customers.create", "checkout.sessions.create"]);
-        expect(stripe().calls[0]!.args).toEqual([{ metadata: { firebaseUID: "uid_1" }, email: "ada@example.com", phone: "+390000000" }]);
+        expect(stripe().calls[0]!.args).toEqual([
+            { metadata: { firebaseUID: "uid_1" }, email: "ada@example.com", phone: "+390000000" },
+            { idempotencyKey: "firebase-customer-uid_1" },
+        ]);
         expect(stripe().calls[1]!.args[0]).toMatchObject({ customer: "cus_new" });
         expect(h.state.db.plainWrites()[0]).toMatchObject({ path: "customers/uid_1", data: { stripeId: "cus_new" } });
     });
@@ -285,6 +310,8 @@ describe("createCheckoutSession, mobile", () => {
     });
 
     const ephemeralKey = { method: "ephemeralKeys.create", args: [{ customer: "cus_1" }, { apiVersion: "2022-11-15" }] };
+    /** Each create is keyed on the checkout document's id, as the web checkout session is. */
+    const idempotency = { idempotencyKey: "cs_doc_1" };
 
     it("payment: creates a payment intent of the client's amount and returns its secrets", async () => {
         stripe().when("paymentIntents.create", () => ({ id: "pi_1", client_secret: "pi_secret" }));
@@ -292,7 +319,7 @@ describe("createCheckoutSession, mobile", () => {
         expect(stripe().calls).toEqual([
             {
                 method: "paymentIntents.create",
-                args: [{ amount: 1000, currency: "eur", customer: "cus_1", metadata: {}, automatic_payment_methods: { enabled: true } }],
+                args: [{ amount: 1000, currency: "eur", customer: "cus_1", metadata: {}, automatic_payment_methods: { enabled: true } }, idempotency],
             },
             ephemeralKey,
         ]);
@@ -319,7 +346,16 @@ describe("createCheckoutSession, mobile", () => {
         await createCheckout({ client: "mobile", mode: "payment", amount: 500, currency: "usd", payment_method_types: ["card"], setup_future_usage: "on_session" });
         expect(stripe().calls[0]!.args).toEqual([
             { amount: 500, currency: "usd", customer: "cus_1", metadata: {}, setup_future_usage: "on_session", payment_method_types: ["card"] },
+            idempotency,
         ]);
+    });
+
+    it("the same document processed twice sends the same idempotency key", async () => {
+        stripe().when("paymentIntents.create", () => ({ id: "pi_1", client_secret: "pi_secret" }));
+        await createCheckout({ client: "mobile", mode: "payment", amount: 1000, currency: "eur" });
+        await createCheckout({ client: "mobile", mode: "payment", amount: 1000, currency: "eur" });
+        const creates = stripe().calls.filter((c) => c.method === "paymentIntents.create");
+        expect(creates.map((c) => c.args[1])).toEqual([idempotency, idempotency]);
     });
 
     it("payment without an amount or a currency is refused in the document", async () => {
@@ -331,7 +367,7 @@ describe("createCheckoutSession, mobile", () => {
     it("setup: creates a setup intent for cards by default", async () => {
         stripe().when("setupIntents.create", () => ({ client_secret: "seti_secret" }));
         await createCheckout({ client: "mobile", mode: "setup" });
-        expect(stripe().calls).toEqual([{ method: "setupIntents.create", args: [{ customer: "cus_1", metadata: {}, payment_method_types: ["card"] }] }, ephemeralKey]);
+        expect(stripe().calls).toEqual([{ method: "setupIntents.create", args: [{ customer: "cus_1", metadata: {}, payment_method_types: ["card"] }, idempotency] }, ephemeralKey]);
         expect(h.state.db.plainWrites()[0]!.data).toMatchObject({ paymentIntentClientSecret: null, setupIntentClientSecret: "seti_secret" });
     });
 
@@ -351,6 +387,7 @@ describe("createCheckoutSession, mobile", () => {
                         // The extension stores the checkout document's id under this name.
                         metadata: { firebaseUserUID: "cs_doc_1" },
                     },
+                    idempotency,
                 ],
             },
             ephemeralKey,

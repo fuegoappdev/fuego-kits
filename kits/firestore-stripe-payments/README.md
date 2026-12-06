@@ -186,6 +186,15 @@ both secrets included, and the functions keep the extension's region.
   kit does not handle 200. `invoice.upcoming` events carry no invoice id, so
   the kit cannot store them and they fail every time: leave them out of the
   endpoint's events (the extension listed them, and dropped them silently).
+- **Every Stripe create call carries an idempotency key**, so an event
+  delivered twice creates one Stripe object: a customer is keyed
+  `firebase-customer-<uid>`, and a mobile payment intent, setup intent or
+  subscription the checkout document's id (the web Checkout session already
+  was). Stripe keeps a key for 24 hours, so the kit also reads the customer
+  document again before it creates a customer, and creates none when it
+  already names one. A key sent again within 24 hours with different
+  parameters makes Stripe refuse the call, and the error is written to the
+  checkout document.
 - The functions run as a service account holding only the roles listed above,
   and each binds only the secrets it reads.
 - Tests were added next to the extension's own unit tests (ported from jest to

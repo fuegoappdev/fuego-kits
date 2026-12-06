@@ -1,7 +1,9 @@
 /*
  * Copyright 2020 Stripe, Inc.
  * Modified by Fuego, 2026: a function kit. `admin` is the kit's ./admin
- * (firebase-admin 14 has no namespaced API).
+ * (firebase-admin 14 has no namespaced API). createCustomerRecord reads the
+ * customer mapping again and creates the Stripe customer with an
+ * idempotency key.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -65,6 +67,10 @@ export const createProductRecord = async (
   logs.firestoreDocCreated(config.productsCollectionPath, product.id);
 };
 
+/** The idempotency key of the Stripe customer of a Firebase user. */
+export const customerIdempotencyKey = (uid: string) =>
+  `firebase-customer-${uid}`;
+
 /**
  * Create a customer object in Stripe when a user is created.
  */
@@ -78,6 +84,18 @@ export const createCustomerRecord = async ({
   uid: string;
 }) => {
   try {
+    // Fuego: an event delivered twice, or two functions racing for the same
+    // user, must not make a second Stripe customer. The mapping is read
+    // again here, and the create carries an idempotency key, which Stripe
+    // keeps for 24 hours.
+    const existing = (
+      await admin
+        .firestore()
+        .collection(config.customersCollectionPath)
+        .doc(uid)
+        .get()
+    ).data();
+    if (existing?.stripeId) return existing;
     logs.creatingCustomer(uid);
     const customerData: CustomerData = {
       metadata: {
@@ -86,7 +104,9 @@ export const createCustomerRecord = async ({
     };
     if (email) customerData.email = email;
     if (phone) customerData.phone = phone;
-    const customer = await stripe.customers.create(customerData);
+    const customer = await stripe.customers.create(customerData, {
+      idempotencyKey: customerIdempotencyKey(uid),
+    });
 
     // Add a mapping record in Cloud Firestore.
     const customerRecord = {
