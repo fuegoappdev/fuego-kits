@@ -1,7 +1,7 @@
 {
   "name": "@fuegoapp/kit-firestore-shorten-urls-bitly",
-  "version": "0.0.0",
-  "description": "Shortens URLs written to a Firestore collection with Bitly and writes the short URL back to the document.",
+  "version": "0.2.7-rc.0",
+  "description": "Shortens URLs written to a Firestore collection with Bitly and writes the short URL back to the document. A port of the Firebase Extension firestore-shorten-urls-bitly.",
   "license": "Apache-2.0",
   "author": "Fuego (https://fuegoapp.dev)",
   "homepage": "https://github.com/fuegoappdev/fuego-kits/tree/main/kits/firestore-shorten-urls-bitly#readme",
@@ -10,13 +10,13 @@
     "url": "git+https://github.com/fuegoappdev/fuego-kits.git",
     "directory": "kits/firestore-shorten-urls-bitly"
   },
-  "keywords": ["firebase", "function-kit", "cloud-functions", "fuego"],
+  "keywords": ["firebase", "function-kit", "cloud-functions", "fuego", "firestore", "bitly", "url-shortener"],
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
     "./lib": "./lib/lib.js"
   },
-  "files": ["lib", "README.md", "CHANGELOG.md", "LICENSE"],
+  "files": ["lib", "README.md", "CHANGELOG.md", "LICENSE", "NOTICE"],
   "engines": {
     "node": ">=22"
   },
