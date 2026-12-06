@@ -1,0 +1,127 @@
+name: Update catalog
+
+# Every day, move the kits of catalog/sources.json to their newest npm
+# versions, rebuild catalog/v1 and open (or update) one pull request. Merging
+# it publishes the catalog: Fuego reads catalog/v1 from main.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: update-catalog
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # Building the catalog installs and loads the kits (their module code runs
+    # during discovery): this job gets a read-only token and no secrets.
+    # Only main: a run dispatched on another branch would propose that
+    # branch's own commits to main.
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Newest npm versions
+        run: |
+          cp catalog/sources.json "$RUNNER_TEMP/previous-sources.json"
+          npm run update:versions -- --summary "$RUNNER_TEMP/summary.md"
+      # A kit whose new versions fail to install or load goes back to its
+      # previous entry (noted in the summary) instead of failing every kit.
+      - name: Rebuild the catalog
+        run: npm run build:catalog -- --fallback "$RUNNER_TEMP/previous-sources.json" --summary "$RUNNER_TEMP/summary.md"
+      # A pull request opened with GITHUB_TOKEN does not start catalog.yml, so
+      # its checks run here, on exactly what the pull request will contain.
+      - name: Unit tests
+        run: npm test
+      - name: Catalog is generated from sources.json
+        run: npm run check:catalog
+      - id: diff
+        name: Anything new?
+        run: |
+          if [ -n "$(git status --porcelain -- catalog)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+          cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - if: steps.diff.outputs.changed == 'true'
+        run: cp "$RUNNER_TEMP/summary.md" catalog/.update-summary.md
+      - if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog
+          path: catalog/
+          include-hidden-files: true
+          retention-days: 3
+
+  close-stale:
+    # main already matches what npm offers: an open bot pull request is
+    # obsolete (its versions may since have been deprecated), so close it.
+    needs: build
+    if: needs.build.outputs.changed == 'false'
+    permissions:
+      contents: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BRANCH: bot/update-catalog
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Close the obsolete pull request
+        run: |
+          pr="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
+          if [ -n "$pr" ]; then
+            gh pr close "$pr" --delete-branch --comment "main already lists the newest kit versions: closing this update."
+          fi
+
+  pull-request:
+    # Never runs npm or kit code: it only commits the files built above.
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    permissions:
+      contents: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BRANCH: bot/update-catalog
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Take the built catalog
+        run: rm -rf catalog
+      - uses: actions/download-artifact@v4
+        with:
+          name: catalog
+          path: catalog/
+      - name: Commit and open the pull request
+        run: |
+          mv catalog/.update-summary.md "$RUNNER_TEMP/summary.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add -A catalog
+          git commit -m "chore(catalog): newest kit versions" -m "$(cat "$RUNNER_TEMP/summary.md")"
+          git push --force origin "$BRANCH"
+          {
+            cat "$RUNNER_TEMP/summary.md"
+            echo
+            echo "Built and checked by the [Update catalog](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}) workflow (unit tests and \`npm run check:catalog\`)."
+            echo "Review the new package versions before merging: merging publishes them to the Fuego Kit Store."
+          } > "$RUNNER_TEMP/body.md"
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            gh pr edit "$BRANCH" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --head "$BRANCH" --base main --title "chore(catalog): newest kit versions" --body-file "$RUNNER_TEMP/body.md"
+          fi

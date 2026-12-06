@@ -9,16 +9,16 @@ Firebase CLI. This repository holds:
 
 | Path | What |
 | --- | --- |
-| `catalog/sources.json` | The curated list of kits: package, exact version, publisher, category, the extensions each one replaces, status. **The only file edited by hand.** |
+| `catalog/sources.json` | The curated list of kits: package, recommended and other installable versions, publisher, category, the extensions each one replaces, status. **The only file edited by hand** (and by the daily update job). |
 | `catalog/v1/catalog.json` | The generated catalog Fuego downloads from `https://raw.githubusercontent.com/fuegoappdev/fuego-kits/main/catalog/v1/catalog.json` (the repository must stay public). Never edit it: run `npm run build:catalog`. |
-| `catalog/v1/readme/<id>.md` | Each kit's README at the catalog version, generated. |
+| `catalog/v1/readme/<id>.md` | Each kit's README at its recommended version, generated. |
 | `kits/` | Source of the kits maintained by Fuego (see `kits/README.md`). |
 | `scripts/` | The catalog generator and its tests. |
 
 ## How the catalog is built
 
-`npm run build:catalog` reads `catalog/sources.json` and, for each kit that is
-not `announced`:
+`npm run build:catalog` reads `catalog/sources.json` and, for each version of
+each kit that is not `announced` (`version` and the `versions` listed with it):
 
 1. installs the exact `package@version` in a throwaway directory
    (`--ignore-scripts`) and records its npm `sha512` integrity;
@@ -31,16 +31,61 @@ not `announced`:
    package README next to it.
 
 Nothing about a kit's configuration is transcribed by hand, so the store always
-asks for exactly what `firebase deploy` will ask for.
+asks for exactly what `firebase deploy` will ask for, whichever version the user
+picks.
+
+npm versions are immutable, so a version the committed catalog already
+describes (same integrity, same `generator.revision`) is reused instead of
+installed again; `--full` describes every version again. Bump
+`GENERATOR_REVISION` in `scripts/lib/catalog.mjs` whenever the discovery or the
+fields it writes change.
 
 CI (`.github/workflows/catalog.yml`) runs the tests and
-`npm run check:catalog`, which fails when the committed catalog does not match
-`sources.json`.
+`npm run check:catalog` (a full rebuild), which fails when the committed catalog
+does not match `sources.json`.
+
+## Daily update
+
+`.github/workflows/update-catalog.yml` runs every day (and by hand from the
+Actions tab):
+
+1. `npm run update:versions` reads each package's npm metadata (no kit code
+   runs) and moves `version`, `versions` and `status` in `sources.json`:
+   - a version counts only when it depends on `firebase-functions` and is not
+     deprecated, which leaves out Google's empty `0.0.1` name reservations;
+   - the recommended `version` is the highest stable release, else the highest
+     pre-release, in semver order (never by dist-tag: `next` can be older than
+     `latest`);
+   - `versions` keeps the 4 newest stable releases and up to 2 pre-releases
+     newer than them, or the 3 newest pre-releases of a kit with no stable
+     release;
+   - `status` is `available` for a stable recommended version, `preview` for a
+     pre-release; an `announced` kit becomes installable with its first release;
+   - `updatedAt` becomes today's date when anything moved.
+   A kit left with no installable version (every release deprecated) is only
+   reported, never changed.
+2. It rebuilds the catalog and runs the tests and `check:catalog` in a job with
+   a read-only token and no secrets (discovery runs kit code). A kit whose new
+   versions fail to install or load keeps its previous entry and the failure
+   is noted in the summary, so the other kits still move.
+3. A second job, which runs no npm or kit code, commits the result to
+   `bot/update-catalog` and opens or updates one pull request with a summary.
+   Merging it publishes the new versions; review the packages first. When main
+   already matches npm, an open bot pull request is closed instead.
+
+The workflow only runs on `main`.
+
+The repository setting *Actions ▸ General ▸ Allow GitHub Actions to create and
+approve pull requests* must be on. `npm run update:versions -- --dry-run`
+prints what would move; `npm_config_registry` points both scripts at another
+npm registry.
 
 ## Adding a kit
 
 1. Add an entry to `catalog/sources.json` (`id` ≤ 40 chars of `a-z0-9_-`, exact
-   `version`, `status` one of `available`, `preview`, `announced`).
+   `version`, `status` one of `available`, `preview`, `announced`; optional
+   `versions`, other exact versions the user may install; optional
+   `"autoUpdate": false` keeps the daily job away from the entry).
 
    - `available`: a released version.
    - `preview`: a pre-release, installable but flagged as such in Fuego — today
@@ -57,6 +102,7 @@ CI (`.github/workflows/catalog.yml`) runs the tests and
 ```jsonc
 {
   "schemaVersion": 1,
+  "generator": { "revision": 2 },         // ignored by Fuego
   "updatedAt": "2026-10-01",               // bump when editing sources.json
   "publishers": { "firebase": { "name": "Firebase", "url": "…", "verified": true } },
   "kits": [{
@@ -65,7 +111,7 @@ CI (`.github/workflows/catalog.yml`) runs the tests and
     "summary": "…",
     "publisher": "firebase",
     "package": "@firebase-function-kits/firestore-bigquery-export",
-    "version": "0.1.1",
+    "version": "0.1.1",                     // recommended: what older Fuego builds install
     "status": "available",                  // available | preview | announced
     "integrity": "sha512-…",                // npm dist.integrity of that version
     "license": "Apache-2.0",
@@ -83,10 +129,19 @@ CI (`.github/workflows/catalog.yml`) runs the tests and
     "params": [ /* firebase-functions param specs, as `firebase deploy` reads them */ ],
     "roles": ["roles/bigquery.dataEditor"],
     "apis": [{ "api": "bigquery.googleapis.com", "reason": "…" }],
-    "lifecycleHooks": ["afterFirstDeploy", "afterRedeploy"]
+    "lifecycleHooks": ["afterFirstDeploy", "afterRedeploy"],
+    "versions": [{                          // every installable version, newest first (≤ 10)
+      "version": "0.1.1", "status": "available", "integrity": "sha512-…",
+      "publishedAt": "…", "npmUrl": "…", "node": ">=22", "firebaseFunctions": "7.4.0",
+      "functions": [ … ], "params": [ … ], "roles": [ … ], "apis": [ … ], "lifecycleHooks": [ … ]
+    }]
   }]
 }
 ```
+
+`versions` always includes the top-level `version`, with the same integrity.
+Fuego builds that predate it ignore the member and install the top-level
+version, so it stays in format v1.
 
 The rules in `scripts/lib/catalog.mjs` are also enforced by Fuego
 (`internal/functions/catalog/validate.go`) before it trusts a downloaded
