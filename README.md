@@ -12,8 +12,8 @@ Firebase CLI. This repository holds:
 | `catalog/sources.json` | The curated list of kits: package, recommended and other installable versions, publisher, category, the extensions each one replaces, status. **The only file edited by hand** (and by the daily update job). |
 | `catalog/v1/catalog.json` | The generated catalog Fuego downloads from `https://raw.githubusercontent.com/fuegoappdev/fuego-kits/main/catalog/v1/catalog.json` (the repository must stay public). Never edit it: run `npm run build:catalog`. |
 | `catalog/v1/readme/<id>.md` | Each kit's README at its recommended version, generated. |
-| `kits/` | Source of the kits maintained by Fuego (see `kits/README.md`). |
-| `scripts/` | The catalog generator and its tests. |
+| `kits/` | Source of the kits maintained by Fuego (see `kits/README.md`), npm workspaces. |
+| `scripts/` | The catalog generator, the kit build, `new-kit.mjs` and their tests. |
 
 ## How the catalog is built
 
@@ -96,6 +96,36 @@ npm registry.
 2. Run `npm run build:catalog` and commit `catalog/`.
 3. Open a pull request. Loading a kit runs its code: review the package before
    merging, and only list publishers you trust.
+
+## Releasing a Fuego kit
+
+The kits Fuego writes live in `kits/<id>/` (rules and layout in
+`kits/README.md`) and are published as `@fuegoapp/kit-<id>`. Nothing is
+published from a laptop:
+
+1. In a pull request, set `version` in `kits/<id>/package.json` and add a
+   `## <version>` section to its `CHANGELOG.md`. The **Kits** workflow
+   (`.github/workflows/kits.yml`) builds and tests the kit, the discovery
+   snapshot included. Merge it.
+2. Tag the merge commit `kit-<id>@<version>` and push the tag. The **Release
+   kit** workflow (`.github/workflows/release-kit.yml`) checks that the tag
+   matches the package's name, version and changelog, that the version is not
+   on npm yet, builds and tests again, then runs
+   `npm publish --provenance --access public` with the dist-tag `next` for a
+   pre-release (`0.2.0-rc.1`) and `latest` for a stable version. It publishes
+   through npm trusted publishing (configure this repository and
+   `release-kit.yml` as the package's trusted publisher on npmjs.com), or with
+   the `NPM_TOKEN` secret of the `npm` environment until then.
+3. A kit must be on npm before it can be listed (the catalog installs the
+   published package). Add or bump its entry in `catalog/sources.json`
+   (`"publisher": "fuego"`, `"replaces": []` for an original kit, status
+   `preview` for a pre-release), run `npm run build:catalog` and open a pull
+   request. From then on the daily update job keeps the entry current like
+   any other kit.
+
+A kit's emulator tests (`tests/emulator/`, with the emulators they need in
+`tests/emulator/emulators.txt`) run only on pull requests labelled
+`emulator-tests`.
 
 ## Catalog format (v1)
 

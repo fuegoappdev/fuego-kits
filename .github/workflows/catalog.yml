@@ -20,6 +20,6 @@ jobs:
         with:
           node-version: 22
       - name: Unit tests
-        run: npm test
+        run: npm run test:scripts
       - name: Catalog is generated from sources.json
         run: npm run check:catalog
