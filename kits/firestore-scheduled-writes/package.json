@@ -1,7 +1,7 @@
 {
   "name": "@fuegoapp/kit-firestore-scheduled-writes",
-  "version": "0.0.0",
-  "description": "Firestore Scheduled Writes, a Firebase function kit by Fuego.",
+  "version": "0.1.0-rc.0",
+  "description": "Write documents at a future time: queue the write with a deliverTime, and it is applied within about a minute after that time.",
   "license": "Apache-2.0",
   "author": "Fuego (https://fuegoapp.dev)",
   "homepage": "https://github.com/fuegoappdev/fuego-kits/tree/main/kits/firestore-scheduled-writes#readme",
