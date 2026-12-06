@@ -37,7 +37,10 @@ requiresAPI("cloudtasks.googleapis.com", "Runs each export as a task.");
 
 async function admin() {
     const { getApps, initializeApp } = await import("firebase-admin/app");
-    if (getApps().length === 0) initializeApp();
+    // Only the default app counts: firebase-functions creates an app of its own
+    // (`__FIREBASE_FUNCTIONS_SDK__`) to build a Firestore event's snapshots, so
+    // on onExportRequested getApps() is never empty.
+    if (!getApps().some((app) => app.name === "[DEFAULT]")) initializeApp();
     const firestore = await import("firebase-admin/firestore");
     const { getFunctions } = await import("firebase-admin/functions");
     return { firestore, getFunctions };
