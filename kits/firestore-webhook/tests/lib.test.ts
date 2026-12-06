@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { kitLogger } from "../../_common/src/log.js";
-import { configFromValues, listValue, type Config } from "../src/config.js";
+import { configFromValues, type Config } from "../src/config.js";
 import { handleChange, VERSION, type WrittenEvent } from "../src/lib.js";
 
 const NOW = Date.parse("2026-12-06T10:05:00.000Z");
@@ -171,14 +171,3 @@ it("VERSION is package.json's version", () => {
     expect(VERSION).toBe(pkg.version);
 });
 
-describe("listValue", () => {
-    const failing = { name: "EVENTS", value: (): string[] => JSON.parse("created,updated") };
-    it("uses the param's own value when it parses", () => {
-        expect(listValue({ name: "EVENTS", value: () => ["a"] }, {})).toEqual(["a"]);
-    });
-    it("reads the emulator's comma-separated form", () => {
-        expect(listValue(failing, { EVENTS: "created,updated" })).toEqual(["created", "updated"]);
-        expect(listValue(failing, { EVENTS: "" })).toEqual([]);
-        expect(listValue(failing, {})).toEqual([]);
-    });
-});

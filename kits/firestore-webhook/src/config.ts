@@ -2,6 +2,7 @@
 // configFromParams(), inside the handler, never at module load (the deploy and
 // the catalog load this module with an empty environment).
 import { defineBoolean, defineInt, defineList, defineSecret, defineString, multiSelect, select } from "firebase-functions/params";
+import { listValue } from "../../_common/src/params.js";
 import { CHANGE_TYPES, type ChangeType } from "./payload.js";
 import type { ChatFormat } from "./template.js";
 
@@ -161,21 +162,6 @@ export function configFromValues(v: {
         signingSecret: v.signingSecret,
         maxEventAgeMinutes: Math.max(0, v.maxEventAgeMinutes),
     };
-}
-
-/**
- * A list param's value. `firebase deploy` hands a list to the function as a
- * JSON array, which ListParam.value() parses; the Functions emulator of
- * firebase-tools 15.34.1 passes the `.env` text as written (`created,updated`),
- * on which value() throws. Read that form as a comma-separated list.
- */
-export function listValue(param: { name: string; value(): string[] }, env: NodeJS.ProcessEnv = process.env): string[] {
-    try {
-        return param.value();
-    } catch {
-        const raw = env[param.name] ?? "";
-        return raw.trim() === "" ? [] : raw.split(",");
-    }
 }
 
 /** The configuration of a run. Call it inside a handler. */
