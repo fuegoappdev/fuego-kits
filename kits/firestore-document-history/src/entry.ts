@@ -96,8 +96,10 @@ export function buildEntry(event: WrittenEvent, config: Config): Entry | null {
     if (!before && !after) return null;
     const type = !before ? "created" : !after ? "deleted" : "updated";
 
-    const changed = changedPaths(before, after).filter((p) => !config.ignoreFields.some((ig) => startsWith(p, ig)));
-    if (type === "updated" && changed.length === 0) return null;
+    // Ignored fields only decide whether an update is recorded: once it is,
+    // the entry lists and stores them like any other field.
+    const changed = changedPaths(before, after);
+    if (type === "updated" && !changed.some((p) => !config.ignoreFields.some((ig) => startsWith(p, ig)))) return null;
 
     const at = new Date(event.time);
     const actor: Data = { type: event.authType || "unknown" };

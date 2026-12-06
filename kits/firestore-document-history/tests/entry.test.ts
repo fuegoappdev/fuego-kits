@@ -53,12 +53,13 @@ describe("buildEntry", () => {
     it("IGNORE_FIELDS: an update of ignored fields only records nothing", () => {
         const c = { ...base, ignoreFields: [["updatedAt"], ["meta", "seen"]] };
         expect(buildEntry(ev({ updatedAt: 1, meta: { seen: 1 } }, { updatedAt: 2, meta: { seen: 2 } }), c)).toBeNull();
-        expect(buildEntry(ev({ meta: { seen: 1, k: 1 } }, { meta: { seen: 2, k: 2 } }), c)!.data.changedFields).toEqual(["meta.k"]);
+        expect(buildEntry(ev({ meta: { seen: 1, k: 1 } }, { meta: { seen: 2, k: 2 } }), c)!.data.changedFields).toEqual(["meta.k", "meta.seen"]);
     });
     it("IGNORE_FIELDS: ignored fields are still stored when something else changed", () => {
         const c = { ...base, ignoreFields: [["updatedAt"]] };
+        expect(buildEntry(ev({ updatedAt: 1, a: 1 }, { updatedAt: 2, a: 2 }), { ...c, store: "changed-fields" })!.data.changes).toEqual({ updatedAt: 2, a: 2 });
         const e = buildEntry(ev({ updatedAt: 1, a: 1 }, { updatedAt: 2, a: 2 }), c)!.data;
-        expect(e.changedFields).toEqual(["a"]);
+        expect(e.changedFields).toEqual(["a", "updatedAt"]);
         expect(e.after).toEqual({ updatedAt: 2, a: 2 });
     });
     it("a write that changes nothing records nothing", () => {
