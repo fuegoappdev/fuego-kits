@@ -83,7 +83,7 @@ active version). All of it stays within the free tiers of most projects.
 - The function `kit-<instance>-onBudgetAlert` (2nd gen), triggered by
   `BUDGET_TOPIC`.
 - The Pub/Sub topic `BUDGET_TOPIC`, if it did not exist.
-- The secret `NOTIFY_URL` in Secret Manager.
+- The secret `kit-<instance>-NOTIFY_URL` in Secret Manager (one per installed instance).
 - A service account for the kit with these roles on the project, and none on
   the billing account:
   - `roles/billing.projectManager` (Project Billing Manager): unlinks the
@@ -138,7 +138,8 @@ remove by hand what the uninstall leaves behind:
 
 - the budget's Pub/Sub connection (Billing console) and the topic:
   `gcloud pubsub topics delete fuego-budget-alerts --project=<project id>`;
-- the `NOTIFY_URL` secret: `firebase functions:secrets:destroy NOTIFY_URL`.
+- the instance's secret:
+  `firebase functions:secrets:destroy kit-<instance>-NOTIFY_URL`.
 
 If the kit already unlinked billing, link the billing account again in the
 Billing console (Account management → the project → Change billing).
