@@ -95,6 +95,11 @@ function readyToRun(config: CleanupConfig, log: KitLogger): boolean {
     return true;
 }
 
+/** The task id of a page (`<runId>-p<page>`): a page enqueued twice is refused. */
+export function taskId(payload: PagePayload): string {
+    return pageTaskId({ runId: payload.runId, page: payload.page, cursor: payload.pageToken });
+}
+
 function isAlreadyQueued(error: unknown): boolean {
     return (error as { code?: string } | null)?.code === "functions/task-already-exists";
 }
@@ -115,7 +120,7 @@ export async function startRun(scheduleTime: string, config: CleanupConfig, deps
     if (!readyToRun(config, log)) return;
     const payload = firstPayload(runId, scheduleTime);
     try {
-        await deps.queue.enqueue(payload, { id: pageTaskId(payload) });
+        await deps.queue.enqueue(payload, { id: taskId(payload) });
     } catch (error) {
         if (isAlreadyQueued(error)) {
             log.info("This run already started: the schedule was delivered twice. Nothing more to do.");
@@ -234,7 +239,7 @@ export async function cleanupPage(payload: PagePayload, config: CleanupConfig, d
         const bulk = enforces(config.mode) && !config.deleteOneByOne;
         try {
             await deps.queue.enqueue(next, {
-                id: pageTaskId(next),
+                id: taskId(next),
                 ...(bulk ? { scheduleDelaySeconds: BULK_PAGE_DELAY_SECONDS } : {}),
             });
         } catch (error) {
