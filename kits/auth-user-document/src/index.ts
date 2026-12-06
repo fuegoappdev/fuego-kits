@@ -33,8 +33,14 @@ function log() {
     return kitLogger({ kit: KIT_ID, instance: instanceId() });
 }
 
+// The default app by name: another function of the same codebase may have
+// started a named app in this process, and getApps()[0] would be that one.
+function adminApp() {
+    return getApps().find((app) => app.name === "[DEFAULT]") ?? initializeApp();
+}
+
 function db(): DbLike {
-    const app = getApps()[0] ?? initializeApp();
+    const app = adminApp();
     const firestore = getFirestore(app, DATABASE.value());
     return {
         doc: (path) => firestore.doc(path),
@@ -124,7 +130,7 @@ export const backfillUsers = onTaskDispatched<Partial<PagePayload<BackfillCursor
         const payload: PagePayload<BackfillCursor> = started
             ? { runId: request.data.runId!, page: request.data.page ?? 0, cursor: request.data.cursor ?? null }
             : firstPage<BackfillCursor>(request.id || randomUUID()); // a retried start reuses its run id
-        const app = getApps()[0] ?? initializeApp();
+        const app = adminApp();
         await backfillPage(c, payload, {
             db: db(),
             auth: getAuth(app),
