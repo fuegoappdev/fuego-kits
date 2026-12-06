@@ -2,6 +2,7 @@
 // configFromParams(), inside a handler, never at module load (the deploy and
 // the catalog load this module with an empty environment).
 import { defineBoolean, defineList, defineString, multiSelect, select } from "firebase-functions/params";
+import { listValue } from "../../_common/src/params.js";
 
 export const FIELD_OPTIONS = ["email", "displayName", "photoURL", "phoneNumber", "emailVerified", "providerIds", "createdAt"] as const;
 export type UserField = (typeof FIELD_OPTIONS)[number];
@@ -182,21 +183,6 @@ export function configFromValues(v: {
         onDelete: pick(v.onDelete, ON_DELETE_OPTIONS, "keep"),
         backfill: v.backfill,
     };
-}
-
-/**
- * Reads a list param. `firebase deploy` hands it to the function as JSON,
- * which `value()` parses; the Functions emulator (firebase-tools 15.34.1)
- * passes the `.env` text as written (`email,createdAt`), on which `value()`
- * throws. Same workaround as the firestore-webhook kit (a `_common` candidate).
- */
-export function listValue(param: { name: string; value(): string[] }, env: NodeJS.ProcessEnv = process.env): string[] {
-    try {
-        return param.value();
-    } catch {
-        const raw = env[param.name] ?? "";
-        return raw.trim() === "" ? [] : raw.split(",");
-    }
 }
 
 let cached: { key: string; config: Config } | undefined;
