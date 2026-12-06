@@ -152,6 +152,7 @@ A kit's emulator tests (`tests/emulator/`, with the emulators they need in
     "categories": ["analytics"],
     "icon": "IconChartBar",                 // Tabler icon name
     "replaces": ["firebase/firestore-bigquery-export"],
+    "migrationNotes": ["…"],                // optional, copied from sources.json
     "node": ">=22",
     "firebaseFunctions": "7.4.0",
     "functions": [{ "name": "fsexportbigquery", "trigger": "firestore",
@@ -173,6 +174,14 @@ A kit's emulator tests (`tests/emulator/`, with the emulators they need in
 `versions` always includes the top-level `version`, with the same integrity.
 Fuego builds that predate it ignore the member and install the top-level
 version, so it stays in format v1.
+
+`migrationNotes` is optional, copied as is from the kit's `sources.json`
+entry: what someone migrating from an extension in `replaces` must know (a
+function to remove, a setting that changes meaning), which Fuego's migration
+dialog shows before the kit is installed. At most 5 notes of at most 300
+characters each; a note is one line of plain text (trimmed, no control
+characters or line breaks, no `<` or `>`), and only a kit with `replaces` may
+have them. Fuego builds that predate the member ignore it.
 
 The rules in `scripts/lib/catalog.mjs` are also enforced by Fuego
 (`internal/functions/catalog/validate.go`) before it trusts a downloaded
