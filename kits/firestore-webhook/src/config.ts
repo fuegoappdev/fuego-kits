@@ -163,15 +163,30 @@ export function configFromValues(v: {
     };
 }
 
+/**
+ * A list param's value. `firebase deploy` hands a list to the function as a
+ * JSON array, which ListParam.value() parses; the Functions emulator of
+ * firebase-tools 15.34.1 passes the `.env` text as written (`created,updated`),
+ * on which value() throws. Read that form as a comma-separated list.
+ */
+export function listValue(param: { name: string; value(): string[] }, env: NodeJS.ProcessEnv = process.env): string[] {
+    try {
+        return param.value();
+    } catch {
+        const raw = env[param.name] ?? "";
+        return raw.trim() === "" ? [] : raw.split(",");
+    }
+}
+
 /** The configuration of a run. Call it inside a handler. */
 export function configFromParams(): Config {
     return configFromValues({
         collectionPath: COLLECTION_PATH.value(),
         webhookUrl: WEBHOOK_URL.value(),
-        events: EVENTS.value(),
+        events: listValue(EVENTS),
         format: FORMAT.value(),
         messageTemplate: MESSAGE_TEMPLATE.value(),
-        watchFields: WATCH_FIELDS.value(),
+        watchFields: listValue(WATCH_FIELDS),
         includeBefore: INCLUDE_BEFORE.value(),
         signingSecret: SIGNING_SECRET.value(),
         maxEventAgeMinutes: MAX_EVENT_AGE_MINUTES.value(),
