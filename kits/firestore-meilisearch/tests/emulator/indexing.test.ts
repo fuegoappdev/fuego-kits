@@ -133,5 +133,6 @@ it("adds a new document, adds it again on update and deletes it", async () => {
 
     await waitFor(() => output.includes("Completed execution of extension"), 10_000, "the logs");
     expect(output).toContain("Started execution of extension with configuration");
+    expect(output).toContain("********");
     expect(output).not.toContain(TOKEN);
 }, 200_000);
