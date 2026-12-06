@@ -250,8 +250,9 @@ export interface CleanDeps {
     log: KitLogger;
 }
 
-/** How many status documents one run of the cleaner handles. */
+/** Status documents read at a time, and the most batches one run of the cleaner handles. */
 export const CLEAN_BATCH = 100;
+export const CLEAN_MAX_BATCHES = 20;
 
 /** True when `path` lies in the output folder and cannot climb out of it. */
 export function underPrefix(path: string, outputPrefix: string): boolean {
@@ -261,38 +262,54 @@ export function underPrefix(path: string, outputPrefix: string): boolean {
 /**
  * Deletes the exports past their expiresAt and marks their documents
  * `expired` (and drops their expiresAt, so the query never returns them
- * again). Only objects under OUTPUT_PREFIX are ever deleted.
+ * again). Only objects under OUTPUT_PREFIX are ever deleted. An export that
+ * cannot be deleted (its bucket gone, an object under a hold) is logged and
+ * left for the next run; the others go on.
  */
-export async function deleteExpired(now: number, config: Config, deps: CleanDeps): Promise<{ expired: number; objects: number }> {
+export async function deleteExpired(now: number, config: Config, deps: CleanDeps): Promise<{ expired: number; objects: number; failed: number }> {
     let expired = 0;
     let objects = 0;
-    for (const doc of await deps.store.expired(now, CLEAN_BATCH)) {
-        const log = deps.log.with({ exportId: doc.id });
-        const path = doc.storagePath;
-        if (path && doc.bucket) {
-            if (!underPrefix(path, config.outputPrefix)) {
-                log.warn("not deleting an export outside the output folder", { outputPrefix: config.outputPrefix });
-            } else {
-                const bucket = deps.bucket(doc.bucket);
-                if (path.endsWith("/")) {
-                    // Each pass lists from the top: what it deletes leaves the listing.
-                    for (;;) {
-                        const [files] = await bucket.getFiles({ prefix: path, autoPaginate: false, maxResults: 1000 });
-                        if (files.length === 0) break;
-                        for (const file of files) {
-                            await file.delete({ ignoreNotFound: true });
-                            objects++;
-                        }
-                    }
-                } else {
-                    await bucket.file(path).delete({ ignoreNotFound: true });
-                    objects++;
-                }
+    const failed = new Set<string>();
+    for (let batch = 0; batch < CLEAN_MAX_BATCHES; batch++) {
+        const docs = (await deps.store.expired(now, CLEAN_BATCH + failed.size)).filter((d) => !failed.has(d.id));
+        if (docs.length === 0) break;
+        for (const doc of docs) {
+            const log = deps.log.with({ exportId: doc.id });
+            try {
+                objects += await deleteOutput(doc, config, deps, log);
+                await deps.store.set(doc.id, { status: "expired", expiresAt: undefined });
+                expired++;
+                log.info("export expired");
+            } catch (err) {
+                failed.add(doc.id);
+                const code = (err as { code?: unknown } | null)?.code;
+                log.warn("could not delete an expired export; next run tries again", { error: typeof code === "string" || typeof code === "number" ? code : "internal" });
             }
         }
-        await deps.store.set(doc.id, { status: "expired", expiresAt: undefined });
-        expired++;
-        log.info("export expired");
     }
-    return { expired, objects };
+    return { expired, objects, failed: failed.size };
+}
+
+async function deleteOutput(doc: ExportDoc, config: Config, deps: CleanDeps, log: KitLogger): Promise<number> {
+    const path = doc.storagePath;
+    if (!path || !doc.bucket) return 0;
+    if (!underPrefix(path, config.outputPrefix)) {
+        log.warn("not deleting an export outside the output folder", { outputPrefix: config.outputPrefix });
+        return 0;
+    }
+    const bucket = deps.bucket(doc.bucket);
+    if (!path.endsWith("/")) {
+        await bucket.file(path).delete({ ignoreNotFound: true });
+        return 1;
+    }
+    let objects = 0;
+    // Each pass lists from the top: what it deletes leaves the listing.
+    for (;;) {
+        const [files] = await bucket.getFiles({ prefix: path, autoPaginate: false, maxResults: 1000 });
+        if (files.length === 0) return objects;
+        for (const file of files) {
+            await file.delete({ ignoreNotFound: true });
+            objects++;
+        }
+    }
 }

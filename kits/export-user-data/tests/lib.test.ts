@@ -254,7 +254,7 @@ describe("deleteExpired", () => {
         s.store.docs.set("e4", { uid: "u4", status: "done", bucket: "b", storagePath: "user-exports/../x/", expiresAt: T0 });
         s.store.docs.set("fresh", { uid: "u5", status: "done", bucket: "b", storagePath: "user-exports/u5/f.zip", expiresAt: T0 + 1 });
         const r = await deleteExpired(T0, config(), { store: s.store, bucket: (n) => storage.bucket(n), log: s.deps.log });
-        expect(r).toEqual({ expired: 4, objects: 1501 });
+        expect(r).toEqual({ expired: 4, objects: 1501, failed: 0 });
         expect([...b.objects.keys()].sort()).toEqual(["elsewhere/e3.zip", "user-exports/u1/e10/keep.json"]);
         for (const id of ["e1", "e2", "e3", "e4"]) {
             expect(s.store.docs.get(id)?.status).toBe("expired");
@@ -262,6 +262,32 @@ describe("deleteExpired", () => {
         }
         expect(s.store.docs.get("fresh")?.status).toBe("done");
         // A second run finds nothing.
-        expect(await deleteExpired(T0, config(), { store: s.store, bucket: (n) => storage.bucket(n), log: s.deps.log })).toEqual({ expired: 0, objects: 0 });
+        expect(await deleteExpired(T0, config(), { store: s.store, bucket: (n) => storage.bucket(n), log: s.deps.log })).toEqual({ expired: 0, objects: 0, failed: 0 });
+    });
+
+    it("goes on past an export it cannot delete, and leaves it for the next run", async () => {
+        const s = setup();
+        const storage = new FakeStorage("b");
+        storage.bucket("b").objects.set("user-exports/u1/e1.zip", Buffer.from("zip"));
+        storage.bucket("b").objects.set("user-exports/u3/e3.zip", Buffer.from("zip"));
+        s.store.docs.set("e1", { uid: "u1", status: "done", bucket: "b", storagePath: "user-exports/u1/e1.zip", expiresAt: T0 - 3 });
+        s.store.docs.set("e2", { uid: "u2", status: "done", bucket: "gone", storagePath: "user-exports/u2/e2.zip", expiresAt: T0 - 2 });
+        s.store.docs.set("e3", { uid: "u3", status: "done", bucket: "b", storagePath: "user-exports/u3/e3.zip", expiresAt: T0 - 1 });
+        const bucket = (n: string) => {
+            if (n === "gone") throw Object.assign(new Error("bucket not found"), { code: 404 });
+            return storage.bucket(n);
+        };
+        const r = await deleteExpired(T0, config(), { store: s.store, bucket, log: s.deps.log });
+        expect(r).toEqual({ expired: 2, objects: 2, failed: 1 });
+        expect(s.store.docs.get("e1")?.status).toBe("expired");
+        expect(s.store.docs.get("e3")?.status).toBe("expired");
+        expect(s.store.docs.get("e2")).toMatchObject({ status: "done", expiresAt: T0 - 2 });
+    });
+
+    it("handles more than one batch in a run", async () => {
+        const s = setup();
+        for (let i = 0; i < 250; i++) s.store.docs.set(`e${i}`, { uid: "u", status: "done", expiresAt: T0 });
+        const r = await deleteExpired(T0, config(), { store: s.store, bucket: () => new FakeStorage().bucket(null), log: s.deps.log });
+        expect(r.expired).toBe(250);
     });
 });

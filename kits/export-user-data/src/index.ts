@@ -81,10 +81,10 @@ export const runExport = onTaskDispatched<lib.TaskPayload>(
         ...regionOption(),
         timeoutSeconds: 1800,
         memory: "1GiB",
-        // A retry waits at least 10 minutes: with the 30-minute timeout, a
-        // delivery that finds the export still running throws, and the retry
-        // comes after the 40 minutes that let it take a dead run over.
-        retryConfig: { maxAttempts: 5, minBackoffSeconds: 600 },
+        // A delivery that finds the export still running throws. A retry
+        // waits at least 15 minutes: with the 30-minute timeout, it comes
+        // after the 40 minutes past startedAt that let it take a dead run over.
+        retryConfig: { maxAttempts: 5, minBackoffSeconds: 900 },
         rateLimits: { maxConcurrentDispatches: 2 },
     },
     async (request) => {

@@ -11,8 +11,9 @@
 // Storage emulator deletes $TMPDIR/firebase/storage/blobs when it stops,
 // every other Storage emulator's files included (a short mkdtemp folder: the
 // Functions emulator puts its worker sockets there too). It needs the firebase CLI
-// and Java on PATH. The folder sink is not run here: the Storage emulator
-// does not serve the server-side copy (rewriteTo) the folder sink uses.
+// and Java on PATH. It runs the zip sink; a one-off run with ZIP=false
+// (2026-12-06, firebase-tools 15.34.1) wrote the same 7 files as a folder,
+// the Storage file through the server-side copy.
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
