@@ -1,6 +1,6 @@
 {
   "name": "@fuegoapp/kit-firestore-document-history",
-  "version": "0.0.0",
+  "version": "0.1.0-rc.0",
   "description": "Records every change of the documents of a Firestore collection: what changed, when and who.",
   "license": "Apache-2.0",
   "author": "Fuego (https://fuegoapp.dev)",
