@@ -9,7 +9,8 @@
   },
   "scripts": {
     "build:catalog": "node scripts/build-catalog.mjs",
-    "check:catalog": "node scripts/build-catalog.mjs --check",
+    "check:catalog": "node scripts/build-catalog.mjs --check --full",
+    "update:versions": "node scripts/update-versions.mjs",
     "test": "node --test 'scripts/**/*.test.mjs'"
   }
 }

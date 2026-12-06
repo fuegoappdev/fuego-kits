@@ -2,18 +2,32 @@
 //
 //   node scripts/build-catalog.mjs          write the catalog
 //   node scripts/build-catalog.mjs --check  fail when the committed catalog is stale
+//   node scripts/build-catalog.mjs --full   describe every version again (no reuse)
+//   node scripts/build-catalog.mjs --fallback <previous sources.json> [--summary <file>]
+//       (the daily job) a kit whose new versions fail to install or load goes
+//       back to its previous entry, in sources.json too, and the failure is
+//       appended to the summary, so one bad upstream release does not hold
+//       back every other kit
 //
-// For every kit that is not "announced", the exact package version is installed
-// in a throwaway directory (install scripts disabled) and its deploy manifest is
-// read through firebase-functions' own discovery loader (lib/discover-kit.cjs,
-// one child process per kit). Params, functions, roles, APIs and lifecycle hooks
-// therefore always match what `firebase deploy` will ask for and create.
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+// For every kit that is not "announced", each listed version (`version` plus
+// `versions`) is installed in a throwaway directory (install scripts disabled)
+// and its deploy manifest is read through firebase-functions' own discovery
+// loader (lib/discover-kit.cjs, one child process per version). Params,
+// functions, roles, APIs and lifecycle hooks therefore always match what
+// `firebase deploy` will ask for and create.
+//
+// npm versions are immutable: a version the committed catalog already
+// describes, with the same integrity and the same GENERATOR_REVISION, is
+// reused instead of installed again (`--full` turns that off).
+import { execFile } from 'node:child_process';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describeFunctions, SCHEMA_VERSION, validateCatalog } from './lib/catalog.mjs';
+import { describeFunctions, GENERATOR_REVISION, SCHEMA_VERSION, validateCatalog } from './lib/catalog.mjs';
+import { formatSources } from './lib/format.mjs';
+import { isPrerelease, newestFirst } from './lib/semver.mjs';
+import { fetchPackument, registryURL, statusOf } from './lib/versions.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCES = join(ROOT, 'catalog/sources.json');
@@ -21,9 +35,16 @@ const OUTPUT_DIR = join(ROOT, 'catalog/v1');
 const OUTPUT = join(OUTPUT_DIR, 'catalog.json');
 const README_DIR = join(OUTPUT_DIR, 'readme');
 const DISCOVER = join(ROOT, 'scripts/lib/discover-kit.cjs');
+/** Versions installed and discovered at the same time. */
+const CONCURRENCY = 4;
 
-function npm(args, cwd) {
-    return execFileSync('npm', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+function run(cmd, args, options) {
+    return new Promise((resolve, reject) => {
+        const child = execFile(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20, ...options }, (err, stdout) =>
+            err ? reject(err) : resolve(stdout)
+        );
+        child.stderr?.pipe(process.stderr);
+    });
 }
 
 function httpsRepository(pkg) {
@@ -37,26 +58,27 @@ function httpsRepository(pkg) {
     return directory && url.startsWith('https://github.com/') ? `${url}/tree/HEAD/${directory}` : url;
 }
 
-function describeInstalled(source) {
+const npmUrl = (pkg, version) => `https://www.npmjs.com/package/${pkg}/v/${version}`;
+
+/** Installs package@version and reads its manifest. */
+async function discover(pkgName, version) {
     const dir = mkdtempSync(join(tmpdir(), 'fuego-kit-'));
     try {
         writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'kit-probe', private: true }));
-        npm(['install', '--ignore-scripts', '--no-audit', '--no-fund', '--omit=dev', `${source.package}@${source.version}`], dir);
-        const kitDir = join(dir, 'node_modules', ...source.package.split('/'));
+        await run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--omit=dev', `${pkgName}@${version}`], { cwd: dir });
+        const kitDir = join(dir, 'node_modules', ...pkgName.split('/'));
         const pkg = JSON.parse(readFileSync(join(kitDir, 'package.json'), 'utf8'));
-        if (pkg.version !== source.version) {
-            throw new Error(`${source.package}: installed ${pkg.version}, expected ${source.version}`);
+        if (pkg.version !== version) {
+            throw new Error(`${pkgName}: installed ${pkg.version}, expected ${version}`);
         }
         const lock = JSON.parse(readFileSync(join(dir, 'package-lock.json'), 'utf8'));
-        const integrity = lock.packages?.[`node_modules/${source.package}`]?.integrity;
-        const out = execFileSync(process.execPath, [DISCOVER, kitDir], {
+        const integrity = lock.packages?.[`node_modules/${pkgName}`]?.integrity;
+        const out = await run(process.execPath, [DISCOVER, kitDir], {
             cwd: dir,
-            encoding: 'utf8',
             // Discovery runs third-party code: hand it nothing but what it needs.
             // firebase-tools (15.27+) gives every kit its instance id at deploy
             // and discovery; some kits refuse to load without one.
-            env: { PATH: process.env.PATH, HOME: dir, FIREBASE_KIT_INSTANCE_ID: 'catalog' },
-            stdio: ['ignore', 'pipe', 'inherit']
+            env: { PATH: process.env.PATH, HOME: dir, FIREBASE_KIT_INSTANCE_ID: 'catalog' }
         });
         const { firebaseFunctions, manifest } = JSON.parse(out);
         const readmePath = join(kitDir, 'README.md');
@@ -72,64 +94,190 @@ function describeInstalled(source) {
     }
 }
 
-function describeAnnounced(source) {
-    const view = JSON.parse(npm(['view', `${source.package}@${source.version}`, '--json'], ROOT));
-    return { pkg: view, integrity: view.dist?.integrity };
+/** One `versions` entry from a discovery. */
+function versionEntry(pkgName, version, packument, info) {
+    const { manifest } = info;
+    return JSON.parse(
+        JSON.stringify({
+            version,
+            status: statusOf(version),
+            integrity: info.integrity,
+            publishedAt: packument.time?.[version],
+            npmUrl: npmUrl(pkgName, version),
+            node: info.pkg.engines?.node,
+            firebaseFunctions: info.firebaseFunctions,
+            functions: describeFunctions(manifest.endpoints),
+            params: manifest.params ?? [],
+            roles: manifest.requiredRoles ?? [],
+            apis: manifest.requiredAPIs ?? [],
+            lifecycleHooks: Object.keys(manifest.lifecycleHooks ?? {})
+        })
+    ); // stringify drops undefined fields
 }
 
-function buildKit(source) {
-    const announced = source.status === 'announced';
-    const info = announced ? describeAnnounced(source) : describeInstalled(source);
-    const { pkg, manifest } = info;
-    const kit = {
+/** The committed catalog's version entries that may be reused, by package@version. */
+function reusableVersions() {
+    if (!existsSync(OUTPUT)) return new Map();
+    const previous = JSON.parse(readFileSync(OUTPUT, 'utf8'));
+    if (previous.generator?.revision !== GENERATOR_REVISION) return new Map();
+    const map = new Map();
+    for (const kit of previous.kits ?? []) {
+        for (const v of kit.versions ?? []) map.set(`${kit.package}@${v.version}`, { entry: v, readme: kit.readme, id: kit.id, top: kit.version === v.version });
+    }
+    return map;
+}
+
+// Runs the tasks `limit` at a time. After a failure no new task starts, and the
+// ones in flight finish (their throwaway directories are removed) before the
+// first error is thrown.
+async function pool(tasks, limit) {
+    const results = new Array(tasks.length);
+    let next = 0;
+    let failure;
+    const worker = async () => {
+        while (next < tasks.length && !failure) {
+            const i = next++;
+            try {
+                results[i] = await tasks[i]();
+            } catch (err) {
+                failure ??= err;
+            }
+        }
+    };
+    await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
+    if (failure) throw failure;
+    return results;
+}
+
+async function buildAnnounced(source) {
+    const view = JSON.parse(await run('npm', ['view', `${source.package}@${source.version}`, '--json'], { cwd: ROOT }));
+    return {
+        kit: kitFields(source, source.version, 'announced', view, view.dist?.integrity),
+        readme: undefined
+    };
+}
+
+function kitFields(source, version, status, pkg, integrity) {
+    return {
         id: source.id,
         name: source.name,
         summary: source.summary ?? pkg.description,
         publisher: source.publisher,
         package: source.package,
-        version: source.version,
-        status: source.status,
-        integrity: info.integrity,
+        version,
+        status,
+        integrity,
         license: pkg.license,
         repository: httpsRepository(pkg),
         homepage: pkg.homepage?.startsWith('https://') ? pkg.homepage : undefined,
-        npmUrl: `https://www.npmjs.com/package/${source.package}/v/${source.version}`,
-        // Relative to catalog.json: the app fetches it from wherever the
-        // catalog came from, so catalog and READMEs share one origin.
-        readme: info.readme !== undefined ? `readme/${source.id}.md` : undefined,
+        npmUrl: npmUrl(source.package, version),
+        readme: undefined,
         categories: source.categories ?? [],
         icon: source.icon,
         replaces: source.replaces ?? [],
         node: pkg.engines?.node
     };
-    if (manifest) {
-        kit.firebaseFunctions = info.firebaseFunctions;
-        kit.functions = describeFunctions(manifest.endpoints);
-        kit.params = manifest.params ?? [];
-        kit.roles = manifest.requiredRoles ?? [];
-        kit.apis = manifest.requiredAPIs ?? [];
-        kit.lifecycleHooks = Object.keys(manifest.lifecycleHooks ?? {});
-    }
-    return { kit: JSON.parse(JSON.stringify(kit)), readme: info.readme }; // stringify drops undefined fields
 }
 
-function main() {
+async function buildKit(source, { reuse, full, registry }) {
+    if (source.status === 'announced') return buildAnnounced(source);
+    const versions = newestFirst([...new Set([source.version, ...(source.versions ?? [])])]);
+    const packument = await fetchPackument(source.package, { registry });
+    const described = await pool(
+        versions.map((version) => async () => {
+            const published = packument.versions?.[version];
+            if (!published) throw new Error(`${source.package}@${version} is not published`);
+            const kept = reuse.get(`${source.package}@${version}`);
+            if (!full && kept && kept.entry.integrity === published.dist?.integrity) {
+                // The README of the top-level version is the committed file.
+                const readmeFile = kept.top && kept.id === source.id && kept.readme ? join(OUTPUT_DIR, kept.readme) : undefined;
+                const needsReadme = version === source.version;
+                if (!needsReadme || (readmeFile && existsSync(readmeFile))) {
+                    console.error(`  = ${source.id}@${version}`);
+                    return {
+                        entry: kept.entry,
+                        pkg: published,
+                        readme: readmeFile && existsSync(readmeFile) ? readFileSync(readmeFile, 'utf8') : undefined
+                    };
+                }
+            }
+            console.error(`  + ${source.id}@${version}`);
+            const info = await discover(source.package, version);
+            if (info.integrity !== published.dist?.integrity) {
+                throw new Error(`${source.package}@${version}: installed integrity differs from the registry's`);
+            }
+            // Kit-level metadata (license, repository, homepage) is read from the
+            // registry for every version, discovered or reused, so a rebuild
+            // never depends on which versions were reused.
+            return { entry: versionEntry(source.package, version, packument, info), pkg: published, readme: info.readme };
+        }),
+        CONCURRENCY
+    );
+    const top = described[versions.indexOf(source.version)];
+    // A pre-release is always a preview; sources.json may also flag a
+    // released version as preview.
+    const status = isPrerelease(source.version) || source.status === 'preview' ? 'preview' : 'available';
+    const kit = kitFields(source, source.version, status, top.pkg, top.entry.integrity);
+    kit.readme = top.readme !== undefined ? `readme/${source.id}.md` : undefined;
+    const { node, firebaseFunctions, functions, params, roles, apis, lifecycleHooks } = top.entry;
+    Object.assign(kit, { node, firebaseFunctions, functions, params, roles, apis, lifecycleHooks });
+    kit.versions = described.map((d) => d.entry);
+    return { kit: JSON.parse(JSON.stringify(kit)), readme: top.readme }; // stringify drops undefined fields
+}
+
+function argValue(name) {
+    const i = process.argv.indexOf(name);
+    return i >= 0 ? process.argv[i + 1] : undefined;
+}
+
+async function main() {
     const check = process.argv.includes('--check');
+    const full = process.argv.includes('--full');
+    const fallbackFile = argValue('--fallback');
+    const summaryFile = argValue('--summary');
     const sources = JSON.parse(readFileSync(SOURCES, 'utf8'));
+    const previous = fallbackFile ? JSON.parse(readFileSync(fallbackFile, 'utf8')) : undefined;
+    const reuse = full ? new Map() : reusableVersions();
+    const registry = registryURL();
     const files = new Map(); // path relative to catalog/v1 -> content
-    const kits = sources.kits
-        .map((s) => {
-            console.error(`• ${s.id} (${s.package}@${s.version})`);
-            const { kit, readme } = buildKit(s);
-            if (readme !== undefined) files.set(kit.readme, readme);
-            return kit;
-        })
-        .sort((a, b) => a.id.localeCompare(b.id));
-    const catalog = { schemaVersion: SCHEMA_VERSION, updatedAt: sources.updatedAt, publishers: sources.publishers, kits };
+    const kits = [];
+    let sourcesChanged = false;
+    for (const [index, s] of sources.kits.entries()) {
+        console.error(`• ${s.id} (${s.package}@${s.version}${s.versions?.length ? ` +${s.versions.length}` : ''})`);
+        let built;
+        try {
+            built = await buildKit(s, { reuse, full, registry });
+        } catch (err) {
+            const before = previous?.kits.find((p) => p.id === s.id);
+            if (!before || JSON.stringify(before) === JSON.stringify(s)) throw err;
+            const reason = String(err?.message ?? err).split('\n')[0];
+            console.error(`  ✗ ${s.id}: ${reason}; keeping its previous entry`);
+            if (summaryFile) appendFileSync(summaryFile, `- ❌ ${s.id}: the new versions failed (${reason}); it stays at ${before.version}\n`);
+            built = await buildKit(before, { reuse, full, registry });
+            sources.kits[index] = before;
+            sourcesChanged = true;
+        }
+        if (built.readme !== undefined) files.set(built.kit.readme, built.readme);
+        kits.push(built.kit);
+    }
+    if (sourcesChanged && !check) {
+        // Nothing moved after all: the date stays too.
+        if (previous && JSON.stringify(previous.kits) === JSON.stringify(sources.kits)) sources.updatedAt = previous.updatedAt;
+        writeFileSync(SOURCES, `${formatSources(sources)}\n`);
+    }
+    kits.sort((a, b) => a.id.localeCompare(b.id));
+    const catalog = {
+        schemaVersion: SCHEMA_VERSION,
+        generator: { revision: GENERATOR_REVISION },
+        updatedAt: sources.updatedAt,
+        publishers: sources.publishers,
+        kits
+    };
     const errors = validateCatalog(catalog);
     if (errors.length) {
         console.error(errors.map((e) => `✗ ${e}`).join('\n'));
-        process.exit(1);
+        process.exitCode = 1;
+        return;
     }
     files.set('catalog.json', `${JSON.stringify(catalog, null, 2)}\n`);
 
@@ -143,7 +291,8 @@ function main() {
         if (changed.length || stale.length) {
             console.error(`out of date: ${[...changed.map(([f]) => f), ...stale].join(', ')}`);
             console.error('run `npm run build:catalog` and commit catalog/v1');
-            process.exit(1);
+            process.exitCode = 1;
+            return;
         }
         console.error('catalog is up to date');
         return;
@@ -151,7 +300,10 @@ function main() {
     mkdirSync(README_DIR, { recursive: true });
     for (const f of stale) rmSync(join(OUTPUT_DIR, f));
     for (const [f, text] of files) writeFileSync(join(OUTPUT_DIR, f), text);
-    console.error(`wrote ${OUTPUT} (${catalog.kits.length} kits)`);
+    console.error(`wrote ${OUTPUT} (${catalog.kits.length} kits, ${kits.reduce((n, k) => n + (k.versions?.length ?? 0), 0)} versions)`);
 }
 
-main();
+main().catch((err) => {
+    console.error(err?.stack ?? String(err));
+    process.exitCode = 1;
+});

@@ -3,6 +3,16 @@
 // downloaded catalog, so a change here must land there too.
 
 export const SCHEMA_VERSION = 1;
+/**
+ * Revision of what the generator writes for one kit version. A version
+ * described by the same revision is reused from the committed catalog (npm
+ * versions are immutable); bump it whenever the discovery or the fields it
+ * produces change, so the next build describes every version again.
+ */
+export const GENERATOR_REVISION = 2;
+/** Most entries a kit's `versions` may hold. */
+export const MAX_VERSIONS = 10;
+export const VERSION_STATUSES = ['available', 'preview'];
 export const STATUSES = ['available', 'preview', 'announced'];
 export const PARAM_TYPES = ['string', 'int', 'float', 'boolean', 'list', 'secret'];
 
@@ -91,13 +101,44 @@ export function validateCatalog(catalog) {
         for (const ref of kit.replaces ?? []) {
             if (!EXTENSION_REF.test(ref)) err(`${where}: invalid extension reference ${ref}`);
         }
-        const names = new Set();
-        for (const p of kit.params ?? []) {
-            if (!PARAM_NAME.test(p?.name ?? '')) err(`${where}: invalid param name ${p?.name}`);
-            if (names.has(p.name)) err(`${where}: duplicate param ${p.name}`);
-            names.add(p.name);
-            if (!PARAM_TYPES.includes(p.type)) err(`${where}: param ${p.name} has invalid type ${p.type}`);
-        }
+        validateParams(kit.params, where, err);
+        if (kit.versions !== undefined) validateVersions(kit, where, err);
     }
     return errors;
+}
+
+function validateParams(params, where, err) {
+    const names = new Set();
+    for (const p of params ?? []) {
+        if (!PARAM_NAME.test(p?.name ?? '')) err(`${where}: invalid param name ${p?.name}`);
+        if (names.has(p.name)) err(`${where}: duplicate param ${p.name}`);
+        names.add(p.name);
+        if (!PARAM_TYPES.includes(p.type)) err(`${where}: param ${p.name} has invalid type ${p.type}`);
+    }
+}
+
+// versions lists every installable version, the top-level one included with
+// the same integrity. Older Fuego builds ignore the member and install the
+// top-level version.
+function validateVersions(kit, where, err) {
+    if (!Array.isArray(kit.versions) || kit.versions.length === 0) {
+        err(`${where}: versions must be a non-empty array`);
+        return;
+    }
+    if (kit.status === 'announced') err(`${where}: an announced kit lists no versions`);
+    if (kit.versions.length > MAX_VERSIONS) err(`${where}: at most ${MAX_VERSIONS} versions`);
+    const seen = new Set();
+    for (const v of kit.versions) {
+        const at = `${where}@${v?.version ?? '?'}`;
+        if (!EXACT_VERSION.test(v?.version ?? '')) err(`${at}: version must be exact`);
+        if (seen.has(v.version)) err(`${at}: duplicate version`);
+        seen.add(v.version);
+        if (!VERSION_STATUSES.includes(v.status)) err(`${at}: invalid status`);
+        if (!/^sha512-/.test(v.integrity ?? '')) err(`${at}: sha512 integrity is required`);
+        if (v.npmUrl !== undefined && !String(v.npmUrl).startsWith('https://')) err(`${at}: npmUrl must be https`);
+        validateParams(v.params, at, err);
+    }
+    const top = kit.versions.find((v) => v.version === kit.version);
+    if (!top) err(`${where}: versions must include ${kit.version}`);
+    else if (top.integrity !== kit.integrity) err(`${where}: versions disagree on the integrity of ${kit.version}`);
 }

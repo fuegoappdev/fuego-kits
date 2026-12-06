@@ -70,3 +70,32 @@ test('functions are summarised from the manifest endpoints', () => {
     ]);
     assert.equal(triggerKind({ eventTrigger: { eventType: 'custom.event.v1' } }), 'eventarc');
 });
+
+test('versions list every installable version, the top-level one included', () => {
+    const c = valid();
+    c.kits[0].versions = [
+        { version: '1.3.0-rc.0', status: 'preview', integrity: 'sha512-new', params: [] },
+        { version: '1.2.3', status: 'available', integrity: 'sha512-abc', params: [{ name: 'COLLECTION', type: 'string' }] }
+    ];
+    assert.deepEqual(validateCatalog(c), []);
+});
+
+test('invalid versions are reported', () => {
+    const c = valid();
+    c.kits[0].versions = [
+        { version: '1.2.3', status: 'available', integrity: 'sha512-other' },
+        { version: '1.2.3', status: 'beta', integrity: 'md5-x', npmUrl: 'http://x', params: [{ name: 'x', type: 'string' }] },
+        { version: 'latest', status: 'preview', integrity: 'sha512-y' }
+    ];
+    const errors = validateCatalog(c).join('\n');
+    for (const want of ['disagree on the integrity', 'duplicate version', 'invalid status', 'sha512 integrity is required', 'npmUrl must be https', 'invalid param name x', 'latest: version must be exact']) {
+        assert.match(errors, new RegExp(want));
+    }
+    c.kits[0].versions = [];
+    assert.match(validateCatalog(c).join('\n'), /non-empty array/);
+    c.kits[0].versions = [{ version: '9.9.9', status: 'available', integrity: 'sha512-z' }];
+    assert.match(validateCatalog(c).join('\n'), /must include 1\.2\.3/);
+    c.kits[0].versions = Array.from({ length: 11 }, (_, i) => ({ version: `1.2.${i + 3}`, status: 'available', integrity: i ? 'sha512-x' : 'sha512-abc' }));
+    c.kits[0].versions[0].version = '1.2.3';
+    assert.match(validateCatalog(c).join('\n'), /at most 10 versions/);
+});
