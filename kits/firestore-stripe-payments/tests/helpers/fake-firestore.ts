@@ -45,6 +45,13 @@ export function plain(value: unknown): unknown {
     return value;
 }
 
+function checkId(id: unknown): string {
+    if (typeof id !== "string" || id === "" || id.includes("/")) {
+        throw new Error(`Value for argument "documentPath" is not a valid resource path. Path must be a non-empty string.`);
+    }
+    return id;
+}
+
 export class FakeFirestore {
     readonly docs = new Map<string, Data>();
     readonly writes: Write[] = [];
@@ -96,7 +103,7 @@ export class FakeDocRef {
     }
 
     collection(id: string): FakeCollectionRef {
-        return new FakeCollectionRef(this.firestore, `${this.path}/${id}`);
+        return new FakeCollectionRef(this.firestore, `${this.path}/${checkId(id)}`);
     }
 
     async get(): Promise<FakeDocSnapshot> {
@@ -181,6 +188,6 @@ export class FakeCollectionRef extends FakeQuery {
     }
 
     doc(id: string): FakeDocRef {
-        return new FakeDocRef(this.firestore, `${this.path}/${id}`);
+        return new FakeDocRef(this.firestore, `${this.path}/${checkId(id)}`);
     }
 }
