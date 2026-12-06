@@ -210,6 +210,9 @@ both secrets included, and the functions keep the extension's region.
   A document that fails gets `error.message`, as any failed checkout
   document did. Create the prices you sell in the Stripe Dashboard and name
   them by id.
+- The Stripe client identifies itself to Stripe as `Fuego kit
+  firestore-stripe-payments` and the kit's version (the extension's named
+  Invertase's plugin).
 - The functions run as a service account holding only the roles listed above,
   and each binds only the secrets it reads.
 - Tests were added next to the extension's own unit tests (ported from jest to

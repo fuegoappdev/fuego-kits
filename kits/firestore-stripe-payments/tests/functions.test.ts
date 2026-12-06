@@ -3,6 +3,7 @@
 // parameters and options, the Firestore writes and the errors, as the
 // extension 0.3.12 does them.
 import { HttpsError } from "firebase-functions/https";
+import pkg from "../package.json";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeDocRef, FakeDocSnapshot } from "./helpers/fake-firestore";
 import { newState, NOW, NOW_TS, price, setInstanceEnv, settle, type KitState } from "./helpers/kit";
@@ -106,8 +107,23 @@ describe("the Stripe client", () => {
         stripe().when("checkout.sessions.create", () => session);
         await createCheckout({ price: "price_monthly", ...urls });
         expect(h.state.stripeConstructed).toEqual([
-            { key: "rk_test_kit", options: { apiVersion: "2022-11-15", appInfo: { name: "Firebase Invertase firestore-stripe-payments", version: "0.3.5" } } },
+            {
+                key: "rk_test_kit",
+                options: {
+                    apiVersion: "2022-11-15",
+                    appInfo: {
+                        name: "Fuego kit firestore-stripe-payments",
+                        version: pkg.version,
+                        url: "https://github.com/fuegoappdev/fuego-kits/tree/main/kits/firestore-stripe-payments",
+                    },
+                },
+            },
         ]);
+    });
+
+    it("names the kit's version as package.json does", async () => {
+        const { KIT_VERSION } = await import("../src/config");
+        expect(KIT_VERSION).toBe(pkg.version);
     });
 });
 

@@ -2,7 +2,8 @@
  * Copyright 2020 Stripe, Inc.
  * Modified by Fuego, 2026: a function kit. The params of extension.yaml as
  * firebase-functions params, read when a function runs instead of at module
- * load; the Stripe client and the event channel start on first use.
+ * load; the Stripe client and the event channel start on first use; the
+ * client's appInfo names the kit.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -163,6 +164,9 @@ const config: ExtensionConfig = {
 
 export const apiVersion = '2022-11-15';
 
+/** The kit's version, as in package.json (tests/functions.test.ts checks it). */
+export const KIT_VERSION = '0.3.12-rc.0';
+
 let stripeClient: Stripe | undefined;
 
 const startStripe = () =>
@@ -170,9 +174,11 @@ const startStripe = () =>
     apiVersion,
     // Register extension as a Stripe plugin
     // https://stripe.com/docs/building-plugins#setappinfo
+    // Fuego: the kit names itself (the extension named Invertase's plugin).
     appInfo: {
-      name: 'Firebase Invertase firestore-stripe-payments',
-      version: '0.3.5',
+      name: 'Fuego kit firestore-stripe-payments',
+      version: KIT_VERSION,
+      url: 'https://github.com/fuegoappdev/fuego-kits/tree/main/kits/firestore-stripe-payments',
     },
   }));
 
