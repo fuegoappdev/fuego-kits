@@ -147,7 +147,14 @@ both secrets included, and the functions keep the extension's region.
   `handleWebhookEvents` URL (Stripe lets you edit an endpoint's URL; its API
   version stays). A second endpoint works too, but create it with the API
   version of the old one: the kit reads events in the shape of Stripe's API
-  version `2022-11-15`.
+  version `2022-11-15`. In the same step, remove `invoice.upcoming` from the
+  endpoint's events: the kit answers 500 to every event that fails, and Stripe
+  retries failing events for days and may disable an endpoint that keeps
+  failing. For the same reason, if the Stripe account also serves customers
+  that have no document in `CUSTOMERS_COLLECTION` (created by another system
+  or in the Dashboard), their subscription, invoice and payment events fail
+  too: send the kit only the events it should handle, or watch the
+  endpoint's failures in the Stripe Dashboard.
 - **The callable's name changes.** An app that calls
   `ext-<instance>-createPortalLink` must call `kit-<instance>-createPortalLink`
   (in the kit's region). An app that only writes `checkout_sessions`
@@ -203,7 +210,9 @@ both secrets included, and the functions keep the extension's region.
   - every price named, by `price` or by a line item, must exist and be
     active;
   - a web subscription with `trial_period_days` must keep
-    `payment_method_collection` at `always`, its default;
+    `payment_method_collection` at `always`, its default, and the trial's
+    length must match the one set on the price in Stripe (on each recurring
+    price of the line items);
   - a mobile checkout takes neither `line_items` nor `trial_period_days` (a
     mobile trial never completed in the extension).
 

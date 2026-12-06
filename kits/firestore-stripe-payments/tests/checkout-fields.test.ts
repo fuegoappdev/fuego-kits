@@ -56,7 +56,8 @@ describe("namedPrices", () => {
 });
 
 describe("checkCheckoutPrices", () => {
-    const prices = (byId: Record<string, { active: boolean } | Error>) => ({
+    type P = { active: boolean; recurring?: { trial_period_days: number | null } | null };
+    const prices = (byId: Record<string, P | Error>) => ({
         retrieve: async (id: string) => {
             const p = byId[id];
             if (p instanceof Error) throw p;
@@ -83,5 +84,41 @@ describe("checkCheckoutPrices", () => {
         await expect(checkCheckoutPrices({ price: "price_1" }, prices({ price_1: new Error("Invalid API Key provided") }) as never)).rejects.toThrow(
             "Invalid API Key provided",
         );
+    });
+
+    describe("the length of a web trial", () => {
+        const monthly = (trial: number | null): P => ({ active: true, recurring: { trial_period_days: trial } });
+        const once: P = { active: true, recurring: null };
+
+        it("may be the one set on the price", async () => {
+            await expect(checkCheckoutPrices({ price: "price_1", trial_period_days: 14 }, prices({ price_1: monthly(14) }) as never)).resolves.toBeUndefined();
+        });
+
+        it("may not be another", async () => {
+            await expect(checkCheckoutPrices({ price: "price_1", trial_period_days: 365 }, prices({ price_1: monthly(14) }) as never)).rejects.toThrow(
+                "trial_period_days must be 14, the trial set on price price_1.",
+            );
+        });
+
+        it("may not be asked of a price that sets none", async () => {
+            await expect(checkCheckoutPrices({ price: "price_1", trial_period_days: 7 }, prices({ price_1: monthly(null) }) as never)).rejects.toThrow(
+                "Price price_1 sets no trial: leave out trial_period_days.",
+            );
+        });
+
+        it("must match every recurring price of the line items; one-time prices do not count", async () => {
+            const data = { line_items: [{ price: "price_1" }, { price: "price_fee" }, { price: "price_2" }], trial_period_days: 14 };
+            await expect(checkCheckoutPrices(data, prices({ price_1: monthly(14), price_fee: once, price_2: monthly(14) }) as never)).resolves.toBeUndefined();
+            await expect(checkCheckoutPrices(data, prices({ price_1: monthly(14), price_fee: once, price_2: monthly(30) }) as never)).rejects.toThrow(
+                "trial_period_days must be 30, the trial set on price price_2.",
+            );
+        });
+
+        it("is not checked without a trial, nor outside a web subscription", async () => {
+            const byId = prices({ price_1: monthly(null) }) as never;
+            await expect(checkCheckoutPrices({ price: "price_1" }, byId)).resolves.toBeUndefined();
+            await expect(checkCheckoutPrices({ price: "price_1", trial_period_days: null }, byId)).resolves.toBeUndefined();
+            await expect(checkCheckoutPrices({ price: "price_1", mode: "payment", trial_period_days: 7 }, byId)).resolves.toBeUndefined();
+        });
     });
 });

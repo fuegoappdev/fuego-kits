@@ -23,8 +23,9 @@
 //   never `price_data`;
 // - every price named (by `price` or a line item) exists and is active;
 // - a web subscription with a trial collects a payment method
-//   (`payment_method_collection` stays `always`);
-// - a mobile subscription takes no trial.
+//   (`payment_method_collection` stays `always`), and its length is the one
+//   set on every recurring price named (`recurring.trial_period_days`);
+// - a mobile checkout takes no line items and no trial.
 
 import type Stripe from 'stripe';
 
@@ -137,6 +138,7 @@ export async function checkCheckoutPrices(
   data: CheckoutFields,
   prices: Pick<Stripe.PricesResource, 'retrieve'>,
 ): Promise<void> {
+  const retrieved: Stripe.Price[] = [];
   for (const id of namedPrices(data)) {
     let price: Stripe.Price;
     try {
@@ -148,5 +150,32 @@ export async function checkCheckoutPrices(
       throw error;
     }
     if (!price.active) throw new Error(`Price ${id} is not active.`);
+    retrieved.push(price);
+  }
+  checkTrialLength(data, retrieved);
+}
+
+/**
+ * A web subscription's trial must be the one set on its recurring prices:
+ * the client may ask for it, not choose its length.
+ */
+function checkTrialLength(data: CheckoutFields, prices: Stripe.Price[]): void {
+  const trial = data.trial_period_days;
+  if (trial === undefined || trial === null) return;
+  if ((data.client ?? 'web') !== 'web') return;
+  if ((data.mode ?? 'subscription') !== 'subscription') return;
+  for (const price of prices) {
+    if (!price.recurring) continue;
+    const set = price.recurring.trial_period_days ?? null;
+    if (set === null) {
+      throw new Error(
+        `Price ${price.id} sets no trial: leave out trial_period_days.`,
+      );
+    }
+    if (Number(trial) !== set) {
+      throw new Error(
+        `trial_period_days must be ${set}, the trial set on price ${price.id}.`,
+      );
+    }
   }
 }

@@ -226,6 +226,9 @@ describe("createCheckoutSession, web", () => {
     });
 
     it("passes the client's line items, trial and session options as they are", async () => {
+        stripe().when("prices.retrieve", (id: string) =>
+            id === "price_setup" ? price({ id, type: "one_time", recurring: null }) : price({ id, recurring: { interval: "month", interval_count: 1, trial_period_days: 30 } }),
+        );
         stripe().when("checkout.sessions.create", () => session);
         const line_items = [
             { price: "price_monthly", quantity: 2, tax_rates: ["txr_1"] },
@@ -331,6 +334,12 @@ describe("createCheckoutSession, web", () => {
         await createCheckout({ price: "price_monthly", trial_period_days: 14, payment_method_collection: "if_required", ...urls });
         expect(stripe().calls).toEqual([]);
         expect(h.state.db.plainWrites()[0]!.data).toEqual({ error: { message: "A trial needs payment_method_collection 'always'." } });
+    });
+
+    it("a trial longer than the one set on the price is refused", async () => {
+        await createCheckout({ price: "price_monthly", trial_period_days: 365, ...urls });
+        expect(sent()).toEqual([]);
+        expect(h.state.db.plainWrites()[0]!.data).toEqual({ error: { message: "Price price_monthly sets no trial: leave out trial_period_days." } });
     });
 
     it("a price that does not exist is refused", async () => {
