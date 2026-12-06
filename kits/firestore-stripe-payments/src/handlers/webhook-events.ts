@@ -1,5 +1,8 @@
 /*
  * Copyright 2020 Stripe, Inc.
+ * Modified by Fuego, 2026: a function kit. `admin` is the kit's ../admin
+ * (firebase-admin 14 has no namespaced API); the request and response types
+ * of a 2nd gen HTTPS function.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,8 +17,9 @@
  * limitations under the License.
  */
 
-import * as admin from 'firebase-admin';
-import * as functions from 'firebase-functions/v1';
+import type { Response } from 'express';
+import type { Request } from 'firebase-functions/https';
+import * as admin from '../admin';
 import Stripe from 'stripe';
 import * as logs from '../logs';
 import config, { getEventChannel, stripe } from '../config';
@@ -30,8 +34,8 @@ import {
 } from '../utils';
 
 export const handleWebhookEvents = async (
-  req: functions.https.Request,
-  resp: functions.Response,
+  req: Request,
+  resp: Response,
 ) => {
   // Initialize event channel after Firebase Admin is ready
   const eventChannel = getEventChannel();

@@ -1,5 +1,10 @@
 /*
  * Copyright 2020 Stripe, Inc.
+ * Modified by Fuego, 2026: a function kit. The six functions as 2nd gen
+ * triggers (Auth user created and deleted, Firestore document created and
+ * deleted, a callable, an HTTPS request), declared with params, secrets,
+ * roles and APIs; the Admin SDK, the Stripe client and the event channel
+ * start on first use instead of at module load.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,12 +19,28 @@
  * limitations under the License.
  */
 
-import * as admin from 'firebase-admin';
-import * as functions from 'firebase-functions/v1';
-import Stripe from 'stripe';
-import * as logs from './logs';
-import config from './config';
 import { Timestamp } from 'firebase-admin/firestore';
+import {
+  onDocumentCreated,
+  onDocumentDeleted,
+} from 'firebase-functions/firestore';
+import { HttpsError, onCall, onRequest } from 'firebase-functions/https';
+import {
+  onUserCreated,
+  onUserDeleted as onAuthUserDeleted,
+} from 'firebase-functions/identity';
+import { expr } from 'firebase-functions/params';
+import { requiresAPI, requiresRole } from 'firebase-functions/v2';
+import Stripe from 'stripe';
+import { regionOption } from '../../_common/src/region.js';
+import * as admin from './admin';
+import * as logs from './logs';
+import config, {
+  CREATE_CHECKOUT_SESSION_MIN_INSTANCES,
+  CUSTOMERS_COLLECTION,
+  STRIPE_API_KEY,
+  STRIPE_WEBHOOK_SECRET,
+} from './config';
 import { stripe, getEventChannel } from './config';
 import {
   createCustomerRecord,
@@ -33,13 +54,39 @@ import {
 } from './utils';
 import { handleCheckoutSessionCreation } from './handlers/checkout-session-creation';
 
-admin.initializeApp();
+export const KIT_ID = 'firestore-stripe-payments';
 
-const eventChannel = getEventChannel();
+// setCustomUserClaims and getUser (the stripeRole claim, the on-the-fly
+// customer's email and phone).
+requiresRole('roles/firebaseauth.admin');
+// The customers, checkout sessions, subscriptions, payments, products and
+// prices in Cloud Firestore.
+requiresRole('roles/datastore.user');
+// The 2nd gen Auth and Firestore triggers are delivered by Eventarc to each
+// function's Cloud Run service: the function's service account receives the
+// event and invokes the service.
+requiresRole('roles/eventarc.eventReceiver');
+requiresRole('roles/run.invoker');
+// The custom events (com.stripe.v1.*) of an instance migrated with events
+// enabled. The Extensions platform granted publishing on the channel by
+// itself; a kit gets no such grant.
+requiresRole('roles/eventarc.publisher');
+requiresAPI(
+  'firestore.googleapis.com',
+  'Stores the Stripe customers, subscriptions, payments, products and prices.',
+);
+requiresAPI(
+  'identitytoolkit.googleapis.com',
+  'Firebase Authentication: the user created and deleted events and the stripeRole custom claim.',
+);
 
-exports.createCustomer = functions.auth
-  .user()
-  .onCreate(async (user): Promise<void> => {
+// Every function calls Stripe; only the webhook reads the signing secret.
+const secrets = [STRIPE_API_KEY];
+
+export const createCustomer = onUserCreated(
+  { secrets },
+  async (event): Promise<void> => {
+    const user = event.data;
     if (!config.syncUsersOnCreate) return;
     const { email, uid, phoneNumber } = user;
     await createCustomerRecord({
@@ -47,30 +94,38 @@ exports.createCustomer = functions.auth
       uid,
       phone: phoneNumber,
     });
-  });
+  },
+);
 
 /**
  * Create a CheckoutSession or PaymentIntent based on which client is being used.
  */
-exports.createCheckoutSession = functions
-  .runWith({
-    minInstances: config.minCheckoutInstances,
-  })
-  .firestore.document(
-    `/${config.customersCollectionPath}/{uid}/checkout_sessions/{id}`,
-  )
-  .onCreate(handleCheckoutSessionCreation);
+export const createCheckoutSession = onDocumentCreated(
+  {
+    ...regionOption(),
+    secrets,
+    minInstances: CREATE_CHECKOUT_SESSION_MIN_INSTANCES,
+    document: expr`${CUSTOMERS_COLLECTION}/{uid}/checkout_sessions/{id}`,
+    database: '(default)',
+  },
+  async (event) => {
+    if (!event.data) return;
+    await handleCheckoutSessionCreation(event.data, { params: event.params });
+  },
+);
 
 /**
  * Create a billing portal link
  */
-export const createPortalLink = functions.https.onCall(
-  async (data, context) => {
+export const createPortalLink = onCall(
+  { secrets },
+  async (request) => {
+    const { data } = request;
     // Checking that the user is authenticated.
-    const uid = context.auth?.uid;
+    const uid = request.auth?.uid;
     if (!uid) {
       // Throwing an HttpsError so that the client gets the error details.
-      throw new functions.https.HttpsError(
+      throw new HttpsError(
         'unauthenticated',
         'The function must be called while authenticated!',
       );
@@ -124,7 +179,7 @@ export const createPortalLink = functions.https.onCall(
       return session;
     } catch (error) {
       logs.billingPortalLinkCreationError(uid, error);
-      throw new functions.https.HttpsError('internal', error.message);
+      throw new HttpsError('internal', error.message);
     }
   },
 );
@@ -132,8 +187,12 @@ export const createPortalLink = functions.https.onCall(
 /**
  * A webhook handler function for the relevant Stripe events.
  */
-export const handleWebhookEvents = functions.https.onRequest(
-  async (req: functions.https.Request, resp) => {
+export const handleWebhookEvents = onRequest(
+  { secrets: [STRIPE_API_KEY, STRIPE_WEBHOOK_SECRET] },
+  async (req, resp) => {
+    // Started on the first request (the extension started it at load).
+    const eventChannel = getEventChannel();
+
     const relevantEvents = new Set([
       'product.created',
       'product.updated',
@@ -326,7 +385,8 @@ const deleteStripeCustomer = async ({
 /*
  * The `onUserDeleted` deletes their customer object in Stripe which immediately cancels all their subscriptions.
  */
-export const onUserDeleted = functions.auth.user().onDelete(async (user) => {
+export const onUserDeleted = onAuthUserDeleted({ secrets }, async (event) => {
+  const user = event.data;
   if (!config.autoDeleteUsers) return;
   // Get the Stripe customer id.
   const customer = (
@@ -346,10 +406,18 @@ export const onUserDeleted = functions.auth.user().onDelete(async (user) => {
 /*
  * The `onCustomerDataDeleted` deletes their customer object in Stripe which immediately cancels all their subscriptions.
  */
-export const onCustomerDataDeleted = functions.firestore
-  .document(`/${config.customersCollectionPath}/{uid}`)
-  .onDelete(async (snap, context) => {
+export const onCustomerDataDeleted = onDocumentDeleted(
+  {
+    ...regionOption(),
+    secrets,
+    document: expr`${CUSTOMERS_COLLECTION}/{uid}`,
+    database: '(default)',
+  },
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
     if (!config.autoDeleteUsers) return;
     const { stripeId } = snap.data();
-    await deleteStripeCustomer({ uid: context.params.uid, stripeId });
-  });
+    await deleteStripeCustomer({ uid: event.params.uid, stripeId });
+  },
+);

@@ -1,68 +1,68 @@
-import * as logs from '../../../../src/logs';
-import { handleWebhookEvents } from '../../../../src/handlers/webhook-events';
-import * as httpMocks from 'node-mocks-http';
-import { getEventChannel } from '../../../../src/config';
+// Ported from the extension's
+// functions/__tests__/tests/unit/handlers/webhook-events.test.ts
+// (Copyright 2020 Stripe, Inc., Apache-2.0): jest.mock → vi.mock;
+// firebase-admin → the kit's src/admin; node-mocks-http → tests/helpers/http.
+// The assertions are the extension's. In the extension (and in this port
+// before its first fix) src/handlers/webhook-events.ts is a copy that is
+// never deployed: this test is all that uses it.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as logs from '../../src/logs';
+import { handleWebhookEvents } from '../../src/handlers/webhook-events';
+import { fakeRequest, fakeResponse } from '../helpers/http';
+import { stripe } from '../../src/config';
 
-// Firebase functions will add rawBody to the request object before it reaches the handler
-declare module 'express' {
-  interface Request {
-    rawBody: Buffer;
-  }
-}
-
-jest.mock('../../../../src/logs', () => ({
-  startWebhookEventProcessing: jest.fn(),
-  webhookHandlerError: jest.fn(),
-  webhookHandlerSucceeded: jest.fn(),
-  badWebhookSecret: jest.fn(),
+vi.mock('../../src/logs', () => ({
+  startWebhookEventProcessing: vi.fn(),
+  webhookHandlerError: vi.fn(),
+  webhookHandlerSucceeded: vi.fn(),
+  badWebhookSecret: vi.fn(),
 }));
 
-jest.mock('../../../../src/config', () => ({
-  stripeWebhookSecret: 'test-webhook-secret',
-  customersCollectionPath: 'customers',
+vi.mock('../../src/config', () => ({
+  default: {
+    stripeWebhookSecret: 'test-webhook-secret',
+    customersCollectionPath: 'customers',
+  },
   stripe: {
     webhooks: {
-      constructEvent: jest.fn(),
+      constructEvent: vi.fn(),
     },
     paymentIntents: {
-      retrieve: jest.fn(),
+      retrieve: vi.fn(),
     },
   },
   getEventChannel: () => null,
 }));
 
-jest.mock('firebase-admin', () => ({
-  initializeApp: jest.fn(),
-  firestore: jest.fn(() => {
+vi.mock('../../src/admin', () => ({
+  app: vi.fn(),
+  firestore: vi.fn(() => {
     throw new Error('Firestore operation failed');
   }),
 }));
 
 describe('Webhook Events Handler', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
 
-    const config = require('../../../../src/config');
-    config.stripe.webhooks.constructEvent.mockReturnValue({
+    vi.mocked(stripe.webhooks.constructEvent).mockReturnValue({
       id: 'evt_123',
       type: 'product.created',
       data: {
         object: { id: 'prod_123' },
       },
-    });
+    } as any);
   });
 
   it('should return 500 status when webhook handler fails', async () => {
-    const mockRequest = httpMocks.createRequest({
-      rawBody: Buffer.from('test-body'),
-      headers: {
-        'stripe-signature': 'test-signature',
-      },
+    const mockRequest = fakeRequest('', {
+      'stripe-signature': 'test-signature',
     });
+    mockRequest.rawBody = Buffer.from('test-body');
 
-    const mockResponse = httpMocks.createResponse();
+    const mockResponse = fakeResponse();
 
-    await handleWebhookEvents(mockRequest, mockResponse);
+    await handleWebhookEvents(mockRequest as any, mockResponse as any);
 
     expect(logs.webhookHandlerError).toHaveBeenCalledWith(
       expect.any(Error),

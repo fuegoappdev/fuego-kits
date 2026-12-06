@@ -1,5 +1,8 @@
 /*
  * Copyright 2020 Stripe, Inc.
+ * Modified by Fuego, 2026: a function kit. `admin` is the kit's ../admin
+ * (firebase-admin 14 has no namespaced API); the snapshot and the params of a
+ * 2nd gen Firestore event, passed in by src/index.ts.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,17 +17,21 @@
  * limitations under the License.
  */
 
-import * as admin from 'firebase-admin';
-import * as functions from 'firebase-functions/v1';
+import * as admin from '../admin';
 import Stripe from 'stripe';
 import * as logs from '../logs';
 import config, { apiVersion, stripe } from '../config';
-import { Timestamp } from 'firebase-admin/firestore';
+import { QueryDocumentSnapshot, Timestamp } from 'firebase-admin/firestore';
 import { createCustomerRecord } from '../utils';
 
+/** The part of a 1st gen event context the handler reads. */
+export interface EventContext {
+  params: Record<string, string>;
+}
+
 export const handleCheckoutSessionCreation = async (
-  snap: functions.firestore.QueryDocumentSnapshot,
-  context: functions.EventContext,
+  snap: QueryDocumentSnapshot,
+  context: EventContext,
 ) => {
   const {
     client = 'web',

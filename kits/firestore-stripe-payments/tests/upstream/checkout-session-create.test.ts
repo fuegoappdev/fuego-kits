@@ -1,49 +1,56 @@
-import * as admin from 'firebase-admin';
-import { handleCheckoutSessionCreation } from '../../../../src/handlers/checkout-session-creation';
-import { createCustomerRecord } from '../../../../src/utils';
+// Ported from the extension's
+// functions/__tests__/tests/unit/handlers/checkout-session-create.test.ts
+// (Copyright 2020 Stripe, Inc., Apache-2.0): jest.mock → vi.mock;
+// firebase-admin → the kit's src/admin (firebase-admin 14 has no namespaced
+// API). The assertions are the extension's.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as admin from '../../src/admin';
+import { handleCheckoutSessionCreation } from '../../src/handlers/checkout-session-creation';
+import { createCustomerRecord } from '../../src/utils';
 
 // Mock Firebase Admin
-jest.mock('firebase-admin', () => ({
-  firestore: jest.fn(),
-  auth: jest.fn(),
+vi.mock('../../src/admin', () => ({
+  firestore: vi.fn(),
+  auth: vi.fn(),
+  app: vi.fn(),
 }));
 
 // Mock createCustomerRecord utility
-jest.mock('../../../../src/utils', () => ({
-  createCustomerRecord: jest.fn(),
+vi.mock('../../src/utils', () => ({
+  createCustomerRecord: vi.fn(),
 }));
 
 // Mock Stripe to prevent actual API calls
-jest.mock('stripe', () => {
-  return jest.fn().mockImplementation(() => ({}));
+vi.mock('stripe', () => {
+  return { default: vi.fn().mockImplementation(function () { return {}; }) };
 });
+
+vi.mock('firebase-functions', () => ({
+  logger: { log: vi.fn(), error: vi.fn() },
+}));
 
 describe('Customer Record Creation Logic', () => {
   let mockAuth: any;
   let mockParentRef: any;
-  let mockCreateCustomerRecord: jest.MockedFunction<
-    typeof createCustomerRecord
-  >;
+  let mockCreateCustomerRecord: any;
 
   beforeEach(() => {
     // Setup Auth mock
     mockAuth = {
-      getUser: jest.fn(),
+      getUser: vi.fn(),
     };
 
     // Setup parent reference mock
     mockParentRef = {
-      get: jest.fn(),
+      get: vi.fn(),
     };
 
     // Setup mocked functions
-    mockCreateCustomerRecord = createCustomerRecord as jest.MockedFunction<
-      typeof createCustomerRecord
-    >;
+    mockCreateCustomerRecord = vi.mocked(createCustomerRecord);
 
-    (admin.auth as jest.Mock).mockReturnValue(mockAuth);
+    vi.mocked(admin.auth).mockReturnValue(mockAuth);
 
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it('should create new customer record when customer does not have stripeId', async () => {
@@ -53,7 +60,7 @@ describe('Customer Record Creation Logic', () => {
         parent: {
           parent: mockParentRef,
         },
-        set: jest.fn().mockResolvedValue(undefined),
+        set: vi.fn().mockResolvedValue(undefined),
       },
       data: () => ({
         client: 'web',
@@ -104,7 +111,7 @@ describe('Customer Record Creation Logic', () => {
 
   it('should write error to document when parent collection is missing', async () => {
     // Arrange
-    const mockSetFn = jest.fn().mockResolvedValue(undefined);
+    const mockSetFn = vi.fn().mockResolvedValue(undefined);
     const mockSnap = {
       ref: {
         parent: null, // No parent

@@ -1,5 +1,7 @@
 /*
  * Copyright 2020 Stripe, Inc.
+ * Modified by Fuego, 2026: a function kit. `admin` is the kit's ./admin
+ * (firebase-admin 14 has no namespaced API).
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,7 +16,7 @@
  * limitations under the License.
  */
 
-import * as admin from 'firebase-admin';
+import * as admin from './admin';
 import {
   CustomerData,
   Product,
