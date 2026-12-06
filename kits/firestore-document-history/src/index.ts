@@ -21,7 +21,9 @@ requiresRole("roles/run.invoker");
 requiresAPI("firestore.googleapis.com", "Delivers the changes of the collection and holds their history.");
 
 function historyDb(): HistoryDb {
-    const app = getApps()[0] ?? initializeApp();
+    // The default app by name: another function of the same codebase may have
+    // started a named app in this process, with its own options.
+    const app = getApps().find((a) => a.name === "[DEFAULT]") ?? initializeApp();
     const firestore = getFirestore(app, DATABASE.value());
     return {
         create: async (path, data) => {
