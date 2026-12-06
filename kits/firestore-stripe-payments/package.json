@@ -1,7 +1,7 @@
 {
   "name": "@fuegoapp/kit-firestore-stripe-payments",
-  "version": "0.0.0",
-  "description": "Syncs Stripe products, prices, customers, subscriptions and payments with Cloud Firestore and sets a stripeRole custom claim. A community port of the archived extension firestore-stripe-payments.",
+  "version": "0.3.12-rc.0",
+  "description": "Syncs Stripe products, prices, customers, subscriptions and payments with Cloud Firestore, creates Checkout and customer portal sessions, and sets a stripeRole custom claim. A community port of the Firebase Extension firestore-stripe-payments (Run Payments with Stripe).",
   "license": "Apache-2.0",
   "author": "Fuego (https://fuegoapp.dev)",
   "homepage": "https://github.com/fuegoappdev/fuego-kits/tree/main/kits/firestore-stripe-payments#readme",
@@ -14,7 +14,12 @@
     "firebase",
     "function-kit",
     "cloud-functions",
-    "fuego"
+    "fuego",
+    "stripe",
+    "payments",
+    "subscriptions",
+    "firestore",
+    "authentication"
   ],
   "main": "lib/index.js",
   "exports": {
