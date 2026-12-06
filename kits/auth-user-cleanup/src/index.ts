@@ -26,7 +26,9 @@ async function deps(log: KitLogger): Promise<Deps> {
     const { getApps, initializeApp } = await import("firebase-admin/app");
     const { getAuth } = await import("firebase-admin/auth");
     const { getFunctions } = await import("firebase-admin/functions");
-    if (getApps().length === 0) initializeApp();
+    // The default app by name: another function of the same codebase may have
+    // started a named app in this process, and getAuth() reads the default one.
+    if (!getApps().some((app) => app.name === "[DEFAULT]")) initializeApp();
     const tenant = tenantId();
     const auth: Auth | ReturnType<ReturnType<Auth["tenantManager"]>["authForTenant"]> = tenant
         ? getAuth().tenantManager().authForTenant(tenant)
