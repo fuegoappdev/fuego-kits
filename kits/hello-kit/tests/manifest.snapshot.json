@@ -1,0 +1,45 @@
+{
+  "functions": [
+    {
+      "name": "greetDaily",
+      "trigger": "scheduled",
+      "schedule": "every 24 hours"
+    }
+  ],
+  "params": [
+    {
+      "name": "GREETING",
+      "label": "Greeting",
+      "description": "The text the kit writes to the function logs once a day.",
+      "type": "string",
+      "default": "Hello from Fuego"
+    }
+  ],
+  "roles": [],
+  "apis": [
+    {
+      "api": "cloudscheduler.googleapis.com",
+      "reason": "Needed for scheduled functions."
+    }
+  ],
+  "lifecycleHooks": [],
+  "endpoints": {
+    "greetDaily": {
+      "availableMemoryMb": null,
+      "timeoutSeconds": null,
+      "minInstances": null,
+      "maxInstances": null,
+      "ingressSettings": null,
+      "concurrency": null,
+      "serviceAccountEmail": null,
+      "vpc": null,
+      "platform": "gcfv2",
+      "labels": {},
+      "scheduleTrigger": {
+        "schedule": "every 24 hours",
+        "retryConfig": {}
+      },
+      "entryPoint": "greetDaily"
+    }
+  }
+}

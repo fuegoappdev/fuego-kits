@@ -1,0 +1,36 @@
+{
+  "name": "@fuegoapp/kit-hello-kit",
+  "version": "0.0.0",
+  "description": "A kit that only logs a greeting: the pathfinder of the Fuego kits release flow.",
+  "license": "Apache-2.0",
+  "author": "Fuego (https://fuegoapp.dev)",
+  "homepage": "https://github.com/fuegoappdev/fuego-kits/tree/main/kits/hello-kit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fuegoappdev/fuego-kits.git",
+    "directory": "kits/hello-kit"
+  },
+  "keywords": ["firebase", "function-kit", "cloud-functions", "fuego"],
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./lib": "./lib/lib.js"
+  },
+  "files": ["lib", "README.md", "CHANGELOG.md", "LICENSE"],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-kit.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && tsc --noEmit && vitest run",
+    "test:unit": "vitest run --exclude tests/discovery.test.ts"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
