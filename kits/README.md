@@ -65,7 +65,7 @@ alone in a temporary folder (production dependencies, no scripts) and loads it
 through firebase-functions' discovery loader with an empty environment plus
 `FIREBASE_KIT_INSTANCE_ID`, exactly as the catalog generator and
 `firebase deploy` do (`scripts/lib/kit-manifest.mjs`). It compares the
-functions, params, roles, APIs, lifecycle hooks and endpoints with
+functions, params, roles, APIs and lifecycle hooks (what the catalog writes) with
 `tests/manifest.snapshot.json`. A renamed param breaks every installed
 instance: update the snapshot only on purpose (`npx vitest run -u` in the
 kit) and say so in the CHANGELOG.
@@ -96,12 +96,13 @@ kit) and say so in the CHANGELOG.
    document's content.
 9. **Firestore region.** A Firestore trigger must run in a region allowed for
    the database's location. Each Firestore kit has a `DATABASE` param
-   (default `(default)`) and spreads `regionOption()` (`_common/src/region.ts`,
-   the official kits' mapping: `nam5`/`nam7` → `us-central1`, `eur3` →
-   `europe-west1`) into its functions' options. It reads `DATABASE_REGION`
-   from the instance's `.env` when the module loads, as the official kits do,
-   so the catalog and the snapshot never show a region; the README tells the
-   user to set it, and Fuego's installer writes it.
+   (default `(default)`) and a `DATABASE_REGION` param (a select of Firestore
+   locations, like the official kits'), and spreads `regionOption()`
+   (`_common/src/region.ts`, the official kits' mapping: `nam5`/`nam7` →
+   `us-central1`, `eur3` → `europe-west1`) into its functions' options. The
+   param puts the value in the instance's `.env`; `regionOption()` reads it
+   from `process.env` when the module loads, as the official kits do (the one
+   exception to rule 1), so the catalog and the snapshot never show a region.
 10. **README** in a fixed outline: what it does, what it costs, before you
     install, settings, what gets created, how to try it in simulate mode, how
     to remove it. Plain words, no "extension" except where a kit replaces one.

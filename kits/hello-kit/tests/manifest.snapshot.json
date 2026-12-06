@@ -22,24 +22,5 @@
       "reason": "Needed for scheduled functions."
     }
   ],
-  "lifecycleHooks": [],
-  "endpoints": {
-    "greetDaily": {
-      "availableMemoryMb": null,
-      "timeoutSeconds": null,
-      "minInstances": null,
-      "maxInstances": null,
-      "ingressSettings": null,
-      "concurrency": null,
-      "serviceAccountEmail": null,
-      "vpc": null,
-      "platform": "gcfv2",
-      "labels": {},
-      "scheduleTrigger": {
-        "schedule": "every 24 hours",
-        "retryConfig": {}
-      },
-      "entryPoint": "greetDaily"
-    }
-  }
+  "lifecycleHooks": []
 }

@@ -41,15 +41,15 @@ export function firestoreLocationToFunctionRegion(location: string | undefined):
 }
 
 /**
- * The `region` option of a Firestore kit's functions, from the
- * `DATABASE_REGION` variable of the instance's `.env`.
+ * The `region` option of a Firestore kit's functions, from `DATABASE_REGION`.
  *
- * This is the one documented exception to "nothing from process.env at load":
- * a region is not a param expression the CLI can resolve, so, like the
- * official kits, it is read when the module loads. The catalog loads kits with
- * an empty environment, so the catalog and the discovery snapshot never show
- * a region. Whoever installs the kit (Fuego, or the user by hand) writes
- * `DATABASE_REGION` into the instance's `.env`.
+ * The kit also declares `DATABASE_REGION` as a param (a select of Firestore
+ * locations, as the official kits do), so the catalog lists it, the installer
+ * asks for it and the CLI writes it to the instance's `.env`. A region is not
+ * a param expression the CLI can resolve through this mapping, so the value is
+ * read from `process.env` when the module loads: the one documented exception
+ * to "nothing from process.env at load". Under the catalog's empty environment
+ * it is unset, so the discovery snapshot never shows a region.
  */
 export function regionOption(env: NodeJS.ProcessEnv = process.env): { region: string } | Record<string, never> {
     const region = firestoreLocationToFunctionRegion(env.DATABASE_REGION);

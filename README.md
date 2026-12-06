@@ -114,8 +114,9 @@ published from a laptop:
    `npm publish --provenance --access public` with the dist-tag `next` for a
    pre-release (`0.2.0-rc.1`) and `latest` for a stable version. It publishes
    through npm trusted publishing (configure this repository and
-   `release-kit.yml` as the package's trusted publisher on npmjs.com), or with
-   the `NPM_TOKEN` secret of the `npm` environment until then.
+   `release-kit.yml` as the package's trusted publisher on npmjs.com). npm
+   allows that only once the package exists, so the first publish of each new
+   kit uses the `NPM_TOKEN` secret of the `npm` environment (a granular token).
 3. A kit must be on npm before it can be listed (the catalog installs the
    published package). Add or bump its entry in `catalog/sources.json`
    (`"publisher": "fuego"`, `"replaces": []` for an original kit, status

@@ -8,6 +8,6 @@ import { discoverPackedKit } from "../../../scripts/lib/kit-manifest.mjs";
 it("deploy manifest matches the snapshot", async () => {
     const kit = await discoverPackedKit(new URL("..", import.meta.url));
     expect(kit.files).toContain("lib/index.js");
-    expect(Object.keys(kit.summary.endpoints).length).toBeGreaterThan(0);
+    expect(kit.endpointCount).toBeGreaterThan(0);
     await expect(`${JSON.stringify(kit.summary, null, 2)}\n`).toMatchFileSnapshot("./manifest.snapshot.json");
 });

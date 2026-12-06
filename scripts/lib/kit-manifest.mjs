@@ -30,7 +30,12 @@ function run(cmd, args, options) {
     });
 }
 
-/** The catalog's view of a manifest: what a changed snapshot means for users. */
+/**
+ * The catalog's view of a manifest: what a changed snapshot means for users.
+ * The raw endpoints are left out on purpose: the packed install resolves the
+ * kit's `^` range of firebase-functions to the newest 7.x, and a release that
+ * emits one more option field would fail every kit's snapshot at once.
+ */
 export function manifestSummary(manifest) {
     const params = manifest.params ?? [];
     for (const p of params) {
@@ -44,7 +49,6 @@ export function manifestSummary(manifest) {
         roles: manifest.requiredRoles ?? [],
         apis: manifest.requiredAPIs ?? [],
         lifecycleHooks: Object.keys(manifest.lifecycleHooks ?? {}),
-        endpoints: manifest.endpoints ?? {},
     };
 }
 
@@ -70,7 +74,8 @@ export async function discoverPackedKit(kitDir, { instanceId = 'catalog' } = {})
         });
         const { firebaseFunctions, manifest } = JSON.parse(out);
         const pkg = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'));
-        return { package: name, version: pkg.version, firebaseFunctions, files: packed[0].files.map((f) => f.path).sort(), summary: manifestSummary(manifest) };
+        const endpointCount = Object.keys(manifest.endpoints ?? {}).length;
+        return { package: name, endpointCount, version: pkg.version, firebaseFunctions, files: packed[0].files.map((f) => f.path).sort(), summary: manifestSummary(manifest) };
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }

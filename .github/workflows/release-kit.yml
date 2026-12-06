@@ -6,8 +6,9 @@ name: Release kit
 #
 # Publishing uses npm trusted publishing (OIDC, with provenance): the package
 # on npmjs.com must list this repository and this workflow file as its
-# trusted publisher. Until that is set for a new package, set the NPM_TOKEN
-# secret of the `npm` environment to a granular automation token instead.
+# trusted publisher. npm allows that only once the package exists, so the
+# first publish of each new kit uses the NPM_TOKEN secret of the `npm`
+# environment (a granular token), which can be removed afterwards.
 on:
   push:
     tags:
@@ -30,7 +31,6 @@ jobs:
         with:
           # npm 11.5.1+ is needed for trusted publishing; Node 24 bundles npm 11.
           node-version: 24
-          registry-url: https://registry.npmjs.org
       - name: Read the tag
         id: tag
         env:
@@ -68,9 +68,18 @@ jobs:
       - name: Publish
         working-directory: ${{ steps.tag.outputs.dir }}
         env:
-          # Empty unless the environment sets it: trusted publishing needs no token.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --provenance --access public --ignore-scripts --tag "${{ steps.tag.outputs.disttag }}"
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          # Trusted publishing (OIDC) needs no token, but npm lets a package
+          # name a trusted publisher only once it exists: the first publish of
+          # each new kit uses the NPM_TOKEN secret. The token is written only
+          # when set, so an empty one never shadows the OIDC path.
+          if [ -n "$NPM_TOKEN" ]; then
+            printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN" > "$RUNNER_TEMP/.npmrc"
+            export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/.npmrc"
+          fi
+          npm publish --provenance --access public --ignore-scripts \
+            --registry https://registry.npmjs.org --tag "${{ steps.tag.outputs.disttag }}"
       - name: Summary
         run: |
           {
