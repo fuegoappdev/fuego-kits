@@ -118,8 +118,9 @@ export function validateCatalog(catalog) {
 // migrationNotes: what someone migrating from an extension in `replaces` must
 // know, shown by Fuego's migration dialog as plain text. A note is one line of
 // text: trimmed, not empty, at most MAX_MIGRATION_NOTE_CHARS characters
-// (counted as code points), with no control character and no markup (`<` or
-// `>`), so no client ever has to escape or render it.
+// (counted as code points), with no control character (C0, DEL, C1) nor line
+// or paragraph separator (U+2028, U+2029), and no markup (`<` or `>`), so no
+// client ever has to escape or render it.
 /** The migrationNotes of a sources.json entry as the catalog carries them: left out when there are none. */
 export function migrationNotesOf(source) {
     return Array.isArray(source.migrationNotes) && source.migrationNotes.length === 0 ? undefined : source.migrationNotes;
@@ -139,7 +140,7 @@ function validateMigrationNotes(kit, where, err) {
         if (!note.trim()) return err(`${at} is empty`);
         if (note !== note.trim()) err(`${at} has leading or trailing spaces`);
         if ([...note].length > MAX_MIGRATION_NOTE_CHARS) err(`${at} is longer than ${MAX_MIGRATION_NOTE_CHARS} characters`);
-        if (/[\u0000-\u001f\u007f-\u009f]/.test(note)) err(`${at} has a control character or a line break`);
+        if (/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(note)) err(`${at} has a control character or a line break`);
         if (/[<>]/.test(note)) err(`${at} must be plain text (no < or >)`);
     });
 }

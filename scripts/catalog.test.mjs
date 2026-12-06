@@ -118,6 +118,7 @@ test('invalid migration notes are reported', () => {
         [['x'.repeat(MAX_MIGRATION_NOTE_CHARS + 1)], 'longer than 300 characters'],
         [['two\nlines'], 'control character or a line break'],
         [['tab\there'], 'control character'],
+        [['para\u2029graph'], 'line break'],
         [['<b>bold</b>'], 'must be plain text'],
         [['a > b'], 'must be plain text']
     ];
