@@ -1,6 +1,6 @@
 {
   "name": "@fuegoapp/kit-hello-kit",
-  "version": "0.0.0",
+  "version": "0.0.1-rc.0",
   "description": "A kit that only logs a greeting: the pathfinder of the Fuego kits release flow.",
   "license": "Apache-2.0",
   "author": "Fuego (https://fuegoapp.dev)",
