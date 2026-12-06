@@ -18,6 +18,9 @@ test('semver precedence', () => {
     assert.ok(isPrerelease('0.0.2-rc.1'));
     assert.ok(!isPrerelease('0.1.0'));
     assert.throws(() => compare('^1.0.0', '1.0.0'));
+    // Leading zeros are not semver (Go's x/mod/semver agrees).
+    assert.throws(() => compare('1.1.0-rc.01', '1.0.0'));
+    assert.throws(() => compare('01.0.0', '1.0.0'));
 });
 
 test('name reservations and deprecated versions are not kit releases', () => {

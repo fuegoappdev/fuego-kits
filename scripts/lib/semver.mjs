@@ -8,7 +8,12 @@ const EXACT = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/
 export function parse(v) {
     const m = EXACT.exec(String(v ?? ''));
     if (!m) return null;
-    return { major: +m[1], minor: +m[2], patch: +m[3], pre: m[4] ? m[4].split('.') : [] };
+    const pre = m[4] ? m[4].split('.') : [];
+    // semver 2.0.0 §2 and §9: no leading zeros in numbers, no empty
+    // identifier (the Fuego app's Go semver rejects them too).
+    const leadingZero = (id) => /^0\d+$/.test(id);
+    if ([m[1], m[2], m[3]].some(leadingZero) || pre.some((id) => id === '' || leadingZero(id))) return null;
+    return { major: +m[1], minor: +m[2], patch: +m[3], pre };
 }
 
 /** True when `v` is a pre-release (`1.0.0-rc.1`). */

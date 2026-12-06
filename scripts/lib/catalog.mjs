@@ -2,6 +2,8 @@
 // the same rules (internal/functions/catalog/validate.go) before trusting a
 // downloaded catalog, so a change here must land there too.
 
+import { parse } from './semver.mjs';
+
 export const SCHEMA_VERSION = 1;
 /**
  * Revision of what the generator writes for one kit version. A version
@@ -18,7 +20,9 @@ export const PARAM_TYPES = ['string', 'int', 'float', 'boolean', 'list', 'secret
 
 const KIT_ID = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 const NPM_NAME = /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
-const EXACT_VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
+const EXACT_VERSION_PATTERN = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
+/** An exact semantic version without build metadata, valid semver. */
+const EXACT_VERSION = { test: (v) => EXACT_VERSION_PATTERN.test(v) && parse(v) !== null };
 const PARAM_NAME = /^[A-Z][A-Z0-9_]*$/;
 const EXTENSION_REF = /^[a-z0-9-]+\/[a-z0-9-]+$/;
 const README_PATH = /^readme\/[a-z0-9_-]+\.md$/;
