@@ -1,13 +1,35 @@
-// The kit's deploy surface: params, roles, APIs and the exported functions,
-// nothing else. No Admin SDK call, no param.value() and no network here.
+// The kit's deploy surface: params, roles, APIs and the exported function,
+// nothing else. No Admin SDK call, no param.value() and no network here: the
+// Admin SDK starts on the first run.
+import { randomUUID } from "node:crypto";
 import { onSchedule } from "firebase-functions/scheduler";
+import { requiresAPI, requiresRole } from "firebase-functions/v2";
 import { instanceId, kitLogger } from "../../_common/src/log.js";
-import { configFromParams } from "./config.js";
-import { runOnce } from "./lib.js";
+import { regionOption } from "../../_common/src/region.js";
+import { configFromParams, DATABASE, SCHEDULE } from "./config.js";
+import { type Db, deliverDue } from "./lib.js";
 
 export const KIT_ID = "firestore-scheduled-writes";
 
-export const run = onSchedule({ schedule: "every 24 hours" }, async () => {
+// The queue query, the claim and delivery transactions, and the target writes
+// (Firestore runQuery, beginTransaction, commit).
+requiresRole("roles/datastore.user");
+// Cloud Scheduler invokes deliverWrites as the kit's service account.
+requiresRole("roles/run.invoker");
+requiresAPI("firestore.googleapis.com", "Reads the queue and writes the scheduled documents.");
+
+/** Delivers the queued writes whose time has come. */
+export const deliverWrites = onSchedule({ ...regionOption(), schedule: SCHEDULE.toCEL(), timeoutSeconds: 60 }, async () => {
     const config = configFromParams();
-    await runOnce(config, kitLogger({ kit: KIT_ID, instance: instanceId(), mode: config.mode }));
+    const { getApps, initializeApp } = await import("firebase-admin/app");
+    const { FieldValue, getFirestore, Timestamp } = await import("firebase-admin/firestore");
+    if (getApps().length === 0) initializeApp();
+    const db = getFirestore(DATABASE.value());
+    await deliverDue(config, {
+        db: db as unknown as Db,
+        fields: { delete: () => FieldValue.delete(), serverTimestamp: () => FieldValue.serverTimestamp(), timestamp: (ms) => Timestamp.fromMillis(ms) },
+        now: () => Date.now(),
+        log: kitLogger({ kit: KIT_ID, instance: instanceId() }),
+        runId: randomUUID(),
+    });
 });
