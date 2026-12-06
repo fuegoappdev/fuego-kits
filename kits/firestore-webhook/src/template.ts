@@ -77,14 +77,20 @@ export function escapeSlack(text: string): string {
     return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+/** Cuts for the format; a Slack cut never leaves half an `&amp;` behind. */
+function cutFor(format: ChatFormat, text: string): string {
+    const out = cut(text, LIMITS[format]);
+    return format === "slack" && out !== text ? out.replace(/&[a-z]*…$/, "…") : out;
+}
+
 /** The JSON body of a Slack or Discord incoming webhook. */
 export function buildChatBody(format: ChatFormat, template: string, change: Change, type: ChangeType): string {
     const ctx = templateContext(change, type);
     const source = template.trim() === "" ? DEFAULT_TEMPLATES[format] : template;
-    let text = cut(render(source, ctx, format === "slack" ? escapeSlack : undefined), LIMITS[format]);
+    let text = cutFor(format, render(source, ctx, format === "slack" ? escapeSlack : undefined));
     if (text.trim() === "") {
         // Both services refuse an empty message.
-        text = cut(render(DEFAULT_TEMPLATES[format], ctx, format === "slack" ? escapeSlack : undefined), LIMITS[format]);
+        text = cutFor(format, render(DEFAULT_TEMPLATES[format], ctx, format === "slack" ? escapeSlack : undefined));
     }
     // Discord: a document's "@everyone" or "<@id>" must not ping anyone.
     return JSON.stringify(format === "slack" ? { text } : { content: text, allowed_mentions: { parse: [] } });

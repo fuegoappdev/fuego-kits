@@ -52,6 +52,12 @@ describe("buildChatBody", () => {
             text: "&lt;!channel&gt; &amp; &lt;@U1&gt; <https://x|y>",
         });
     });
+    it("never cuts a Slack entity in half", () => {
+        const c = { ...change, after: { t: "x".repeat(LIMITS.slack - 3) + "&&&" } };
+        const text: string = JSON.parse(buildChatBody("slack", "{{after.t}}", c, "created")).text;
+        expect(text.endsWith("x…")).toBe(true);
+        expect(text).not.toMatch(/&[a-z]*…$/);
+    });
     it("turns off Discord mentions", () => {
         const c = { ...change, after: { t: "@everyone" } };
         expect(JSON.parse(buildChatBody("discord", "{{after.t}}", c, "created"))).toEqual({
