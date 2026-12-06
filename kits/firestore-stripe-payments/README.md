@@ -25,10 +25,10 @@ below.
   the `firebaseRole` metadata of the subscribed product while the subscription
   is `active` or `trialing`, and to `null` otherwise.
 - **`createCheckoutSession`**: when your app adds a document to
-  `<CUSTOMERS_COLLECTION>/{uid}/checkout_sessions`, creates a Stripe Checkout
-  session (web) or the payment sheet's intents (mobile) and writes the result
-  back to the document: `sessionId` and `url`, or the client secrets, or
-  `error.message`.
+  `<CUSTOMERS_COLLECTION>/{uid}/checkout_sessions`, checks its fields (see
+  "What changed from the extension"), creates a Stripe Checkout session (web)
+  or the payment sheet's intents (mobile) and writes the result back to the
+  document: `sessionId` and `url`, or the client secrets, or `error.message`.
 - **`createPortalLink`** (callable): returns a Stripe customer portal session
   for the signed-in caller.
 - **`createCustomer`**: with `SYNC_USERS_ON_CREATE` set to `Sync`, creates a
@@ -193,8 +193,23 @@ both secrets included, and the functions keep the extension's region.
   was). Stripe keeps a key for 24 hours, so the kit also reads the customer
   document again before it creates a customer, and creates none when it
   already names one. A key sent again within 24 hours with different
-  parameters makes Stripe refuse the call, and the error is written to the
-  checkout document.
+  parameters makes Stripe refuse the call, which then fails as any other
+  Stripe error does.
+- **The fields of a checkout document are checked before anything is created
+  in Stripe** (a proposed rule, to be confirmed before the first release):
+  - a line item holds only `price` (the id of a price), `quantity` (a
+    positive whole number), `adjustable_quantity`, `tax_rates` and
+    `dynamic_tax_rates`; `price_data` is not accepted;
+  - every price named, by `price` or by a line item, must exist and be
+    active;
+  - a web subscription with `trial_period_days` must keep
+    `payment_method_collection` at `always`, its default;
+  - a mobile checkout takes neither `line_items` nor `trial_period_days` (a
+    mobile trial never completed in the extension).
+
+  A document that fails gets `error.message`, as any failed checkout
+  document did. Create the prices you sell in the Stripe Dashboard and name
+  them by id.
 - The functions run as a service account holding only the roles listed above,
   and each binds only the secrets it reads.
 - Tests were added next to the extension's own unit tests (ported from jest to

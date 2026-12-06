@@ -4,7 +4,8 @@
  * (firebase-admin 14 has no namespaced API); the snapshot and the params of a
  * 2nd gen Firestore event, passed in by src/index.ts. The mobile creates
  * carry the checkout document's id as their idempotency key, as the web
- * checkout session already did.
+ * checkout session already did. The document's fields are checked first
+ * (../checkout-fields.ts).
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,6 +26,7 @@ import * as logs from '../logs';
 import config, { apiVersion, stripe } from '../config';
 import { QueryDocumentSnapshot, Timestamp } from 'firebase-admin/firestore';
 import { createCustomerRecord } from '../utils';
+import { checkCheckoutFields, checkCheckoutPrices } from '../checkout-fields';
 
 /** The part of a 1st gen event context the handler reads. */
 export interface EventContext {
@@ -70,6 +72,12 @@ export const handleCheckoutSessionCreation = async (
   } = snap.data();
   try {
     logs.creatingCheckoutSession(context.params.id);
+
+    // Fuego: the client wrote these fields; check them before anything is
+    // created in Stripe, the customer included.
+    const refused = checkCheckoutFields(snap.data());
+    if (refused) throw new Error(refused);
+    await checkCheckoutPrices(snap.data(), stripe.prices);
 
     const parentRef = snap.ref.parent?.parent;
     if (!parentRef) {

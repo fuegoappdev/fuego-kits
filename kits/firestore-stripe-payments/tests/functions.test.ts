@@ -5,7 +5,7 @@
 import { HttpsError } from "firebase-functions/https";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeDocRef, FakeDocSnapshot } from "./helpers/fake-firestore";
-import { newState, NOW, NOW_TS, setInstanceEnv, settle, type KitState } from "./helpers/kit";
+import { newState, NOW, NOW_TS, price, setInstanceEnv, settle, type KitState } from "./helpers/kit";
 
 const h = vi.hoisted(() => ({ state: undefined as unknown as KitState }));
 
@@ -90,6 +90,9 @@ const webDefaults = {
     subscription_data: { metadata: {}, default_tax_rates: [] },
     allow_promotion_codes: false,
 };
+
+/** The Stripe calls other than the price checks. */
+const sent = () => stripe().calls.filter((c) => c.method !== "prices.retrieve");
 
 const session = { id: "cs_test_1", url: "https://checkout.stripe.com/c/pay/cs_test_1" };
 
@@ -191,12 +194,15 @@ describe("createCustomer", () => {
 });
 
 describe("createCheckoutSession, web", () => {
-    beforeEach(seedCustomer);
+    beforeEach(() => {
+        seedCustomer();
+        stripe().when("prices.retrieve", (id: string) => price({ id }));
+    });
 
     it("creates a subscription checkout keyed on the document id and writes the session back", async () => {
         stripe().when("checkout.sessions.create", () => session);
         const doc = await createCheckout({ price: "price_monthly", ...urls });
-        expect(stripe().calls).toEqual([{ method: "checkout.sessions.create", args: [webDefaults, { idempotencyKey: "cs_doc_1" }] }]);
+        expect(sent()).toEqual([{ method: "checkout.sessions.create", args: [webDefaults, { idempotencyKey: "cs_doc_1" }] }]);
         expect(h.state.db.plainWrites()).toEqual([
             { op: "set", path: CHECKOUT, merge: true, data: { client: "web", mode: "subscription", sessionId: "cs_test_1", url: session.url, created: NOW_TS } },
         ]);
@@ -206,14 +212,13 @@ describe("createCheckoutSession, web", () => {
     it("passes the client's line items, trial and session options as they are", async () => {
         stripe().when("checkout.sessions.create", () => session);
         const line_items = [
-            { price: "price_monthly", quantity: 2 },
-            { price_data: { currency: "eur", unit_amount: 1, product: "prod_premium", recurring: { interval: "month" } }, quantity: 1 },
+            { price: "price_monthly", quantity: 2, tax_rates: ["txr_1"] },
+            { price: "price_setup", quantity: 1, adjustable_quantity: { enabled: true, minimum: 1, maximum: 3 } },
         ];
         await createCheckout({
             ...urls,
             line_items,
             trial_period_days: 30,
-            payment_method_collection: "if_required",
             metadata: { campaign: "winter" },
             payment_method_types: ["card"],
             promotion_code: "promo_1",
@@ -221,12 +226,11 @@ describe("createCheckoutSession, web", () => {
             expires_at: 1_800_000_000,
             locale: "it",
         });
-        const [params, options] = stripe().calls[0]!.args as [Record<string, unknown>, unknown];
+        const [params, options] = sent()[0]!.args as [Record<string, unknown>, unknown];
         expect(options).toEqual({ idempotencyKey: "cs_doc_1" });
         expect(params).toEqual({
             ...webDefaults,
             line_items,
-            payment_method_collection: "if_required",
             subscription_data: { metadata: { campaign: "winter" }, trial_period_days: 30, default_tax_rates: [] },
             payment_method_types: ["card"],
             discounts: [{ promotion_code: "promo_1" }],
@@ -238,10 +242,23 @@ describe("createCheckoutSession, web", () => {
         expect(params).not.toHaveProperty("allow_promotion_codes");
     });
 
+    it("checks each price named, once, before anything is created", async () => {
+        h.state.db.docs.delete("customers/uid_1");
+        stripe().when("customers.create", () => ({ id: "cus_new", email: "ada@example.com", livemode: false }));
+        stripe().when("checkout.sessions.create", () => session);
+        await createCheckout({ ...urls, line_items: [{ price: "price_monthly" }, { price: "price_setup" }, { price: "price_monthly", quantity: 2 }] });
+        expect(stripe().calls.map((c) => [c.method, c.args[0]])).toEqual([
+            ["prices.retrieve", "price_monthly"],
+            ["prices.retrieve", "price_setup"],
+            ["customers.create", { metadata: { firebaseUID: "uid_1" }, email: "ada@example.com", phone: "+390000000" }],
+            ["checkout.sessions.create", expect.objectContaining({ customer: "cus_new" })],
+        ]);
+    });
+
     it("a one-time payment carries the metadata on the payment intent, and an invoice on request", async () => {
         stripe().when("checkout.sessions.create", () => session);
         await createCheckout({ price: "price_once", mode: "payment", metadata: { order: "42" }, setup_future_usage: "off_session", invoice_creation: true, ...urls });
-        const [params] = stripe().calls[0]!.args as [Record<string, unknown>];
+        const [params] = sent()[0]!.args as [Record<string, unknown>];
         const { payment_method_collection: _p, subscription_data: _s, ...rest } = webDefaults;
         expect(params).toEqual({
             ...rest,
@@ -255,7 +272,7 @@ describe("createCheckoutSession, web", () => {
     it("automatic tax and tax ID collection let Stripe update the customer", async () => {
         stripe().when("checkout.sessions.create", () => session);
         await createCheckout({ price: "price_monthly", automatic_tax: true, tax_id_collection: true, ...urls });
-        expect(stripe().calls[0]!.args[0]).toEqual({
+        expect(sent()[0]!.args[0]).toEqual({
             ...webDefaults,
             customer_update: { name: "auto", address: "auto", shipping: "auto" },
             subscription_data: { metadata: {} },
@@ -268,7 +285,7 @@ describe("createCheckoutSession, web", () => {
         h.state.db.seed("configuration/shipping_countries", { allowed_countries: ["IT", "FR"] });
         stripe().when("checkout.sessions.create", () => session);
         await createCheckout({ price: "price_monthly", collect_shipping_address: true, ...urls });
-        expect(stripe().calls[0]!.args[0]).toMatchObject({ shipping_address_collection: { allowed_countries: ["IT", "FR"] } });
+        expect(sent()[0]!.args[0]).toMatchObject({ shipping_address_collection: { allowed_countries: ["IT", "FR"] } });
     });
 
     it("a user with no Stripe customer gets one on the fly, keyed on the user id", async () => {
@@ -276,13 +293,37 @@ describe("createCheckoutSession, web", () => {
         stripe().when("customers.create", () => ({ id: "cus_new", email: "ada@example.com", livemode: false }));
         stripe().when("checkout.sessions.create", () => session);
         await createCheckout({ price: "price_monthly", ...urls });
-        expect(stripe().calls.map((c) => c.method)).toEqual(["customers.create", "checkout.sessions.create"]);
-        expect(stripe().calls[0]!.args).toEqual([
+        expect(sent().map((c) => c.method)).toEqual(["customers.create", "checkout.sessions.create"]);
+        expect(sent()[0]!.args).toEqual([
             { metadata: { firebaseUID: "uid_1" }, email: "ada@example.com", phone: "+390000000" },
             { idempotencyKey: "firebase-customer-uid_1" },
         ]);
-        expect(stripe().calls[1]!.args[0]).toMatchObject({ customer: "cus_new" });
+        expect(sent()[1]!.args[0]).toMatchObject({ customer: "cus_new" });
         expect(h.state.db.plainWrites()[0]).toMatchObject({ path: "customers/uid_1", data: { stripeId: "cus_new" } });
+    });
+
+    it("a refused document gets the reason in error.message, and nothing is created in Stripe", async () => {
+        h.state.db.docs.delete("customers/uid_1");
+        await createCheckout({ ...urls, line_items: [{ price_data: { currency: "eur", unit_amount: 1, product: "prod_premium" }, quantity: 1 }] });
+        expect(stripe().calls).toEqual([]);
+        expect(h.state.db.plainWrites()).toEqual([
+            { op: "set", path: CHECKOUT, merge: true, data: { error: { message: "line_items[0].price_data is not supported: name an existing price with price." } } },
+        ]);
+    });
+
+    it("a web trial that does not collect a payment method is refused", async () => {
+        await createCheckout({ price: "price_monthly", trial_period_days: 14, payment_method_collection: "if_required", ...urls });
+        expect(stripe().calls).toEqual([]);
+        expect(h.state.db.plainWrites()[0]!.data).toEqual({ error: { message: "A trial needs payment_method_collection 'always'." } });
+    });
+
+    it("a price that does not exist is refused", async () => {
+        stripe().when("prices.retrieve", (id: string) => {
+            throw Object.assign(new Error(`No such price: '${id}'`), { code: "resource_missing" });
+        });
+        await createCheckout({ price: "price_gone", ...urls });
+        expect(sent()).toEqual([]);
+        expect(h.state.db.plainWrites()[0]!.data).toEqual({ error: { message: "Price price_gone does not exist." } });
     });
 
     it("a Stripe error is written to the document", async () => {
@@ -296,7 +337,7 @@ describe("createCheckoutSession, web", () => {
 
     it("an unknown client is refused in the document", async () => {
         await createCheckout({ client: "desktop", price: "price_monthly", ...urls });
-        expect(stripe().calls).toEqual([]);
+        expect(sent()).toEqual([]);
         expect(h.state.db.plainWrites()).toEqual([
             { op: "set", path: CHECKOUT, merge: true, data: { error: { message: "Client desktop is not supported. Only 'web' or ' mobile' is supported!" } } },
         ]);
@@ -306,6 +347,7 @@ describe("createCheckoutSession, web", () => {
 describe("createCheckoutSession, mobile", () => {
     beforeEach(() => {
         seedCustomer();
+        stripe().when("prices.retrieve", (id: string) => price({ id }));
         stripe().when("ephemeralKeys.create", () => ({ secret: "ek_secret" }));
     });
 
@@ -316,7 +358,7 @@ describe("createCheckoutSession, mobile", () => {
     it("payment: creates a payment intent of the client's amount and returns its secrets", async () => {
         stripe().when("paymentIntents.create", () => ({ id: "pi_1", client_secret: "pi_secret" }));
         await createCheckout({ client: "mobile", mode: "payment", amount: 1000, currency: "eur" });
-        expect(stripe().calls).toEqual([
+        expect(sent()).toEqual([
             {
                 method: "paymentIntents.create",
                 args: [{ amount: 1000, currency: "eur", customer: "cus_1", metadata: {}, automatic_payment_methods: { enabled: true } }, idempotency],
@@ -344,7 +386,7 @@ describe("createCheckoutSession, mobile", () => {
     it("payment with payment method types sends them in place of automatic payment methods", async () => {
         stripe().when("paymentIntents.create", () => ({ client_secret: "pi_secret" }));
         await createCheckout({ client: "mobile", mode: "payment", amount: 500, currency: "usd", payment_method_types: ["card"], setup_future_usage: "on_session" });
-        expect(stripe().calls[0]!.args).toEqual([
+        expect(sent()[0]!.args).toEqual([
             { amount: 500, currency: "usd", customer: "cus_1", metadata: {}, setup_future_usage: "on_session", payment_method_types: ["card"] },
             idempotency,
         ]);
@@ -354,27 +396,27 @@ describe("createCheckoutSession, mobile", () => {
         stripe().when("paymentIntents.create", () => ({ id: "pi_1", client_secret: "pi_secret" }));
         await createCheckout({ client: "mobile", mode: "payment", amount: 1000, currency: "eur" });
         await createCheckout({ client: "mobile", mode: "payment", amount: 1000, currency: "eur" });
-        const creates = stripe().calls.filter((c) => c.method === "paymentIntents.create");
+        const creates = sent().filter((c) => c.method === "paymentIntents.create");
         expect(creates.map((c) => c.args[1])).toEqual([idempotency, idempotency]);
     });
 
     it("payment without an amount or a currency is refused in the document", async () => {
         await createCheckout({ client: "mobile", mode: "payment", amount: 1000 });
-        expect(stripe().calls).toEqual([]);
+        expect(sent()).toEqual([]);
         expect(h.state.db.plainWrites()[0]!.data).toEqual({ error: { message: "When using 'client:mobile' and 'mode:payment' you must specify amount and currency!" } });
     });
 
     it("setup: creates a setup intent for cards by default", async () => {
         stripe().when("setupIntents.create", () => ({ client_secret: "seti_secret" }));
         await createCheckout({ client: "mobile", mode: "setup" });
-        expect(stripe().calls).toEqual([{ method: "setupIntents.create", args: [{ customer: "cus_1", metadata: {}, payment_method_types: ["card"] }, idempotency] }, ephemeralKey]);
+        expect(sent()).toEqual([{ method: "setupIntents.create", args: [{ customer: "cus_1", metadata: {}, payment_method_types: ["card"] }, idempotency] }, ephemeralKey]);
         expect(h.state.db.plainWrites()[0]!.data).toMatchObject({ paymentIntentClientSecret: null, setupIntentClientSecret: "seti_secret" });
     });
 
     it("subscription: creates an incomplete subscription and returns its first payment's secret", async () => {
         stripe().when("subscriptions.create", () => ({ id: "sub_1", latest_invoice: { payment_intent: { client_secret: "pi_sub_secret" } } }));
         await createCheckout({ client: "mobile", mode: "subscription", price: "price_monthly" });
-        expect(stripe().calls).toEqual([
+        expect(sent()).toEqual([
             {
                 method: "subscriptions.create",
                 args: [
@@ -395,17 +437,34 @@ describe("createCheckoutSession, mobile", () => {
         expect(h.state.db.plainWrites()[0]!.data).toMatchObject({ mode: "subscription", paymentIntentClientSecret: "pi_sub_secret" });
     });
 
-    it("subscription with a trial: the subscription is created, then the document gets an error", async () => {
-        stripe().when("subscriptions.create", () => ({ id: "sub_1", status: "trialing", latest_invoice: { payment_intent: null } }));
+    it("subscription with a trial is refused before anything is created", async () => {
+        // The extension created the trialing subscription, then failed to read
+        // its first payment's secret, which a trial does not have.
         await createCheckout({ client: "mobile", mode: "subscription", price: "price_monthly", trial_period_days: 7 });
-        expect(stripe().calls.map((c) => c.method)).toEqual(["subscriptions.create"]);
-        expect((stripe().calls[0]!.args[0] as Record<string, unknown>).trial_period_days).toBe(7);
-        expect(h.state.db.plainWrites()).toEqual([{ op: "set", path: CHECKOUT, merge: true, data: { error: { message: expect.stringContaining("client_secret") } } }]);
+        expect(stripe().calls).toEqual([]);
+        expect(h.state.db.plainWrites()).toEqual([
+            { op: "set", path: CHECKOUT, merge: true, data: { error: { message: "trial_period_days is not supported with client 'mobile'." } } },
+        ]);
+    });
+
+    it("subscription to an inactive price is refused", async () => {
+        stripe().when("prices.retrieve", (id: string) => price({ id, active: false }));
+        await createCheckout({ client: "mobile", mode: "subscription", price: "price_old" });
+        expect(sent()).toEqual([]);
+        expect(h.state.db.plainWrites()[0]!.data).toEqual({ error: { message: "Price price_old is not active." } });
+    });
+
+    it("payment and setup name no price, and none is checked", async () => {
+        stripe().when("paymentIntents.create", () => ({ client_secret: "pi_secret" }));
+        stripe().when("setupIntents.create", () => ({ client_secret: "seti_secret" }));
+        await createCheckout({ client: "mobile", mode: "payment", amount: 1000, currency: "eur", price: "price_monthly" });
+        await createCheckout({ client: "mobile", mode: "setup" });
+        expect(stripe().calls.map((c) => c.method)).not.toContain("prices.retrieve");
     });
 
     it("an unknown mode is refused in the document", async () => {
         await createCheckout({ client: "mobile", mode: "donation" });
-        expect(stripe().calls).toEqual([]);
+        expect(sent()).toEqual([]);
         expect(h.state.db.plainWrites()[0]!.data).toEqual({ error: { message: "Mode 'donation is not supported for 'client:mobile'!" } });
     });
 });
