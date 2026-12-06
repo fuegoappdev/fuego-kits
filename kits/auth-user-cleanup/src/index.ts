@@ -17,7 +17,8 @@ export const KIT_ID = "auth-user-cleanup";
 requiresRole("roles/firebaseauth.admin");
 // startCleanup and cleanupPage enqueue the next page (getFunctions().taskQueue().enqueue).
 requiresRole("roles/cloudtasks.enqueuer");
-// Cloud Tasks calls cleanupPage as the kit's service account (the identity enqueue gives the task).
+// Cloud Scheduler calls startCleanup, and Cloud Tasks calls cleanupPage, as the
+// kit's service account (the identity the deploy and enqueue give them).
 requiresRole("roles/run.invoker");
 requiresAPI("identitytoolkit.googleapis.com", "Lists and deletes the project's Firebase Authentication users.");
 

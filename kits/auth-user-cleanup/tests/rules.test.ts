@@ -81,6 +81,13 @@ const rows: Row[] = [
         user: { ...anonymous(100), providerData: [{ providerId: "google.com" }] },
         expected: null,
     },
+    {
+        // Custom-token users look exactly like anonymous ones to the Admin SDK:
+        // the README warns about it and points to PROTECT_CLAIM. Do not "fix" silently.
+        name: "a custom-token user (no provider, no email, no phone) counts as anonymous",
+        user: { ...anonymous(100), customClaims: { role: "member" } },
+        expected: "anonymous",
+    },
     { name: "anonymous rule off (0)", user: anonymous(1000), rules: { anonymousAfterDays: 0 }, expected: null },
 
     // Unverified: password provider, not verified, by creation date.

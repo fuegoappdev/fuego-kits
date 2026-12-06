@@ -10,6 +10,12 @@ it only counts and logs until you switch it to enforce.
 > - **A deleted account cannot be restored.** Its uid, sign-in methods and
 >   custom claims are gone; the person must sign up again and gets a new uid.
 >   Start in simulate mode and read the first run's log.
+> - **Users who sign in with custom tokens look anonymous.** An account
+>   created by `signInWithCustomToken` has no email, no phone and no sign-in
+>   provider, exactly like an anonymous one, so the anonymous rule deletes it
+>   once unused for `ANONYMOUS_AFTER_DAYS`. If you use custom tokens, give those
+>   accounts a custom claim and name it in `PROTECT_CLAIM`, or set
+>   `ANONYMOUS_AFTER_DAYS` to 0.
 > - **The inactive rule deletes any account**, verified or not, paying
 >   customers included. It is off by default and accepts 90 days or more.
 > - **Each run deletes at most `MAX_DELETIONS_PER_RUN` accounts**, then stops
@@ -25,7 +31,7 @@ task, and the kit works without Firestore.
 
 | Rule | Setting | Deletes | Measured from |
 | --- | --- | --- | --- |
-| Anonymous | `ANONYMOUS_AFTER_DAYS` (30) | Accounts with no email, no phone number and no sign-in provider | The last activity: last token refresh, else last sign-in, else creation |
+| Anonymous | `ANONYMOUS_AFTER_DAYS` (30) | Accounts with no email, no phone number and no sign-in provider (custom-token users included) | The last activity: last token refresh, else last sign-in, else creation |
 | Unverified | `UNVERIFIED_AFTER_DAYS` (30) | Accounts that sign in with email and password only and never verified the address | The creation date |
 | Inactive | `INACTIVE_AFTER_DAYS` (0, off) | Any account | The last activity, as above |
 
@@ -109,8 +115,8 @@ deleting users. Most projects stay within the free tiers.
   - `roles/firebaseauth.admin` (Firebase Authentication Admin): lists and
     deletes users;
   - `roles/cloudtasks.enqueuer` (Cloud Tasks Enqueuer): queues the next page;
-  - `roles/run.invoker` (Cloud Run Invoker): lets Cloud Tasks call
-    `cleanupPage`.
+  - `roles/run.invoker` (Cloud Run Invoker): lets Cloud Scheduler call
+    `startCleanup` and Cloud Tasks call `cleanupPage`.
 - The Identity Toolkit, Cloud Tasks and Cloud Scheduler APIs are enabled.
 
 ## Try it in simulate mode
