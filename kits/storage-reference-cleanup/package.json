@@ -1,6 +1,6 @@
 {
   "name": "@fuegoapp/kit-storage-reference-cleanup",
-  "version": "0.0.0",
+  "version": "0.1.0-rc.0",
   "description": "Deletes the Cloud Storage files a Firestore document points to when the document is deleted.",
   "license": "Apache-2.0",
   "author": "Fuego (https://fuegoapp.dev)",
