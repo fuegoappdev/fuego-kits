@@ -70,12 +70,14 @@ as their path, geopoints as `{latitude, longitude}`, bytes as base64.
 **Retention.** An export is deleted `RETENTION_DAYS` after it finishes (an
 export that failed, or whose run died, as well). Only objects under
 `OUTPUT_PREFIX` are ever deleted: change `OUTPUT_PREFIX` and the exports
-written under the old one stay where they are.
+written under the old one stay where they are. An export that cannot be
+deleted (its bucket gone, an object under a hold) is logged and tried again on
+the next run; the others go on. One run handles up to 2,000 expired exports.
 
 **Duplicates.** Every function is safe to run twice: a request is enqueued
 under a task id made from its export id, a delivered-again task finds the
 export already done (or, while it is still running, fails so Cloud Tasks tries
-again 10 minutes later), and a run that died is taken over after 40 minutes.
+again 15 minutes later), and a run that died is taken over after 40 minutes.
 
 **Logs** carry the export id and the counts, never the user's data, email or
 the content of a file.
