@@ -33,7 +33,11 @@ async function deps(config: Config, log: KitLogger): Promise<Deps> {
     const { getApps, initializeApp } = await import("firebase-admin/app");
     const { getStorage } = await import("firebase-admin/storage");
     const { getFunctions } = await import("firebase-admin/functions");
-    if (getApps().length === 0) initializeApp();
+    // Only the default app counts: firebase-functions creates an app of its
+    // own (`__FIREBASE_FUNCTIONS_SDK__`, common/app.js) when it builds a
+    // Firestore event's snapshots before the handler runs, so on a
+    // Firestore trigger getApps() is never empty.
+    if (!getApps().some((app) => app.name === "[DEFAULT]")) initializeApp();
     const bucket = getStorage().bucket(config.bucket);
     const adapter: BucketLike = {
         async list(prefix, maxResults, pageToken) {
