@@ -1,0 +1,15 @@
+{
+  "name": "@fuego-kits/common",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Code shared by the Fuego kits. Never published: each kit bundles what it imports into its own lib/.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsc --noEmit && vitest run"
+  },
+  "devDependencies": {
+    "firebase-admin": "14.5.1",
+    "firebase-functions": "7.4.0"
+  }
+}
