@@ -10,13 +10,23 @@
     "url": "git+https://github.com/fuegoappdev/fuego-kits.git",
     "directory": "kits/export-user-data"
   },
-  "keywords": ["firebase", "function-kit", "cloud-functions", "fuego"],
+  "keywords": [
+    "firebase",
+    "function-kit",
+    "cloud-functions",
+    "fuego"
+  ],
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
     "./lib": "./lib/lib.js"
   },
-  "files": ["lib", "README.md", "CHANGELOG.md", "LICENSE"],
+  "files": [
+    "lib",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
   "engines": {
     "node": ">=22"
   },
@@ -27,10 +37,16 @@
     "test:unit": "vitest run --exclude tests/discovery.test.ts"
   },
   "dependencies": {
+    "archiver": "^7.0.1",
     "firebase-admin": "^14.5.1",
     "firebase-functions": "^7.4.0"
   },
   "publishConfig": {
     "access": "public"
+  },
+  "devDependencies": {
+    "@types/archiver": "^8.0.0",
+    "@types/yauzl": "^3.4.0",
+    "yauzl": "^3.4.0"
   }
 }
