@@ -73,9 +73,15 @@ function millisOf(v: unknown): number | undefined {
     return v && typeof (v as { toMillis?: unknown }).toMillis === "function" ? (v as { toMillis(): number }).toMillis() : undefined;
 }
 
-/** gRPC INVALID_ARGUMENT: Firestore refuses the write itself (too large, a bad value). Retrying will not help. */
-function isInvalidWrite(e: unknown): boolean {
+/**
+ * Whether retrying cannot help: gRPC INVALID_ARGUMENT (Firestore refuses the
+ * write: too large, a reserved field name), or an error with no gRPC code at
+ * all, which the Admin SDK throws when it refuses the data itself before
+ * sending it. Every other failure (unavailable, deadline, contention) passes.
+ */
+function isPermanent(e: unknown): boolean {
     const code = (e as { code?: unknown })?.code;
+    if (code === undefined || code === null) return true;
     return code === 3 || code === "invalid-argument" || code === "INVALID_ARGUMENT";
 }
 
@@ -123,16 +129,27 @@ export async function deliverDue(config: Config, deps: Deps): Promise<RunResult>
 
 async function handle(ref: DocRef, config: Config, deps: Deps): Promise<Outcome> {
     const log = deps.log.with({ queueDocument: ref.id });
-    if (!(await claim(ref, config, deps))) return "skipped";
+    // Nothing here may reject: one failing document must not end the run.
+    try {
+        if (!(await claim(ref, config, deps))) return "skipped";
+    } catch (e) {
+        log.warn("claim failed, retried by a later run", { error: errorText(e) });
+        return "retried";
+    }
     try {
         return await deliver(ref, config, deps, log);
     } catch (e) {
-        if (isInvalidWrite(e)) {
-            log.warn("Firestore refused the write", { error: errorText(e) });
-            return (await mark(ref, deps, "invalid-write")) ? "error" : "skipped";
+        if (!isPermanent(e)) {
+            log.warn("delivery failed, retried after the lease", { error: errorText(e) });
+            return "retried";
         }
-        log.warn("delivery failed, retried after the lease", { error: errorText(e) });
-        return "retried";
+        log.warn("Firestore refused the write", { error: errorText(e) });
+        try {
+            return (await mark(ref, deps, "invalid-write")) ? "error" : "skipped";
+        } catch (e2) {
+            log.warn("could not mark the write as refused, retried after the lease", { error: errorText(e2) });
+            return "retried";
+        }
     }
 }
 

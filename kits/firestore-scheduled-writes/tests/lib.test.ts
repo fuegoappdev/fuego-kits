@@ -155,6 +155,28 @@ describe("deliverDue", () => {
         expect(db.docs.get("queue/q1")).toMatchObject({ state: "error", error: "invalid-write" });
     });
 
+    it("marks a write the SDK refuses with no error code as invalid, never retried", async () => {
+        const { db, deps } = setup();
+        db.onWrite = () => {
+            throw new Error("Value for argument \"data\" is not a valid Firestore document.");
+        };
+        queue(db, "q1", { path: "posts/p1", data: {} });
+        expect((await deliverDue(config(), deps)).errors).toBe(1);
+        expect(db.docs.get("queue/q1")).toMatchObject({ state: "error", error: "invalid-write" });
+    });
+
+    it("goes on with the other documents when a claim fails", async () => {
+        const { db, deps } = setup();
+        for (let i = 0; i < 4; i++) queue(db, `q${i}`, { path: `posts/p${i}`, data: {} });
+        db.onTransaction = (n) => {
+            if (n === 1) throw new FirestoreError(14, "unavailable");
+        };
+        const result = await deliverDue(config({ batchSize: 2 }), deps);
+        expect(result).toMatchObject({ delivered: 3, retried: 1 });
+        expect(db.docs.has("posts/p0")).toBe(false);
+        expect(db.docs.get("queue/q0")!.state).toBeUndefined();
+    });
+
     it("leaves a transient failure due, with a lease that lapses for the next run", async () => {
         const { db, deps, advance } = setup();
         let fail = true;

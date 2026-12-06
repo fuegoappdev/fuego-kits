@@ -59,7 +59,7 @@ Once handled, `deliverTime` is removed (so the document is never queried again),
 | `bad-invalid-after-time` | `invalidAfterTime` is not a timestamp. |
 | `not-found` | `update` of a document that does not exist. |
 | `already-exists` | `create` of a document that exists. |
-| `invalid-write` | Firestore refused the write itself (too large, a reserved field name). |
+| `invalid-write` | Firestore or the Admin SDK refused the write itself (too large, a reserved field name, an `update` key that is not a field path such as `a..b`). |
 
 A failure that may pass (Firestore unavailable, a timeout) leaves the document
 due: its lease lapses after `LEASE_SECONDS` and a later run takes it.
@@ -98,6 +98,9 @@ await db.collection("scheduled_writes").add({
   If you queue the same write twice yourself, `set`, `merge` and `delete` are
   safe to repeat; `update` of a counter-like value and `create` are not
   (`create` ends in `already-exists`).
+- A write that is overdue (the kit was off, or the project out of quota) is
+  still delivered when a run reaches it. Give writes that must not land late an
+  `invalidAfterTime`: there is no global staleness cut-off.
 - A run handles at most what it can in 45 seconds. A backlog (after the kit was
   off, or thousands of writes due at once) is worked through over the next runs.
 

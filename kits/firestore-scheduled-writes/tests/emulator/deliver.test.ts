@@ -7,6 +7,8 @@
 // Run with the emulator job (kits/README.md), or by hand on ports of your own:
 //   firebase emulators:exec --config <a firebase.json with a firestore port> --project demo-fuego-kits \
 //     --only firestore "KIT_EMULATOR=1 npm exec -w kits/firestore-scheduled-writes -- vitest run"
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { deleteApp, initializeApp } from "firebase-admin/app";
 import { FieldValue, type Firestore, getFirestore, Timestamp } from "firebase-admin/firestore";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
@@ -124,3 +126,48 @@ it("two overlapping runs deliver each write once", async () => {
     const states = (await db.collection("scheduled_writes").get()).docs.map((d) => d.get("state"));
     expect(states.every((s) => s === "delivered")).toBe(true);
 }, 60_000);
+
+it("refuses an update key the SDK rejects as a field path, without retrying it", async () => {
+    await db.doc("posts/p").set({ a: 1 });
+    // "a..b" is a valid map key in the stored queue document but not a field path for update().
+    await queue("q", { deliverTime: ago(1000), path: "posts/p", op: "update", data: { "a..b": 2 } });
+    const result = await deliverDue(config({ deliveredAtField: "" }), deps("run-1"));
+    expect(result).toMatchObject({ errors: 1, retried: 0 });
+    expect(await read("scheduled_writes/q")).toMatchObject({ state: "error", error: "invalid-write" });
+    expect(await read("posts/p")).toEqual({ a: 1 });
+});
+
+it("the exported scheduled function delivers, reading its params from the environment", async () => {
+    const env = { QUEUE_COLLECTION: "scheduled_writes", DATABASE: "(default)", ALLOWED_TARGET_PREFIXES: "posts,offers", BATCH_SIZE: "100", AFTER_DELIVERY: "keep", DELIVERED_AT_FIELD: "publishedAt", LEASE_SECONDS: "120", SCHEDULE: "every 1 minutes", GCLOUD_PROJECT: PROJECT };
+    Object.assign(process.env, env);
+    await queue("q", { deliverTime: ago(1000), path: "offers/o1", data: { on: true } });
+    const kit = createRequire(import.meta.url)("../../lib/index.js") as { deliverWrites: { run(event: unknown): Promise<void> } };
+    await kit.deliverWrites.run({ scheduleTime: new Date().toISOString() });
+    expect(await read("offers/o1")).toMatchObject({ on: true });
+    expect(await read("scheduled_writes/q")).toMatchObject({ state: "delivered" });
+});
+
+it("the README's queue rules compile and let a user queue writes to their own posts only", async () => {
+    const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
+    const block = readme.split("```").find((b) => b.includes("function ownPath"))!;
+    const rules = `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n${block}\n  }\n}\n`;
+    const put = await fetch(`http://${HOST}/emulator/v1/projects/${PROJECT}:securityRules`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rules: { files: [{ name: "firestore.rules", content: rules }] } }),
+    });
+    expect(put.ok, await put.clone().text()).toBe(true);
+
+    // An unsigned ID token, which the emulator accepts.
+    const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
+    const token = `${b64({ alg: "none", typ: "JWT" })}.${b64({ sub: "u1", user_id: "u1", aud: PROJECT, iss: `https://securetoken.google.com/${PROJECT}`, iat: 1, exp: 9_999_999_999, auth_time: 1, firebase: { sign_in_provider: "password" } })}.`;
+    const create = (id: string, path: string) =>
+        fetch(`http://${HOST}/v1/projects/${PROJECT}/databases/(default)/documents/scheduled_writes?documentId=${id}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ fields: { deliverTime: { timestampValue: new Date().toISOString() }, path: { stringValue: path }, data: { mapValue: { fields: {} } } } }),
+        });
+    expect((await create("own", "users/u1/posts/p1")).status).toBe(200);
+    expect((await create("other", "users/u2/posts/p1")).status).toBe(403);
+    expect((await create("deep", "users/u1/posts/p1/x/y")).status).toBe(403);
+});

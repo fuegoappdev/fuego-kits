@@ -23,7 +23,8 @@ export const deliverWrites = onSchedule({ ...regionOption(), schedule: SCHEDULE.
     const config = configFromParams();
     const { getApps, initializeApp } = await import("firebase-admin/app");
     const { FieldValue, getFirestore, Timestamp } = await import("firebase-admin/firestore");
-    if (getApps().length === 0) initializeApp();
+    // The default app: another app of the same process may exist under its own name.
+    if (!getApps().some((a) => a.name === "[DEFAULT]")) initializeApp();
     const db = getFirestore(DATABASE.value());
     await deliverDue(config, {
         db: db as unknown as Db,
