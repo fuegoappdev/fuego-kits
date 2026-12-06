@@ -438,37 +438,38 @@ describe("custom events", () => {
 });
 
 describe("processing errors", () => {
+    // The extension answered 200 here, so Stripe never sent a failed event again.
     const failed = { error: "Webhook handler failed. View function logs in Firebase." };
 
-    it("an event for a Stripe customer with no customer document answers 200 with an error body", async () => {
+    it("an event for a Stripe customer with no customer document answers 500, so Stripe sends it again", async () => {
         const res = await deliver("payment_intent.succeeded", paymentIntent({ customer: "cus_unknown" }));
-        expect(res.statusCode).toBe(200);
+        expect(res.statusCode).toBe(500);
         expect(JSON.parse(res._getData())).toEqual(failed);
         expect(h.state.db.writes).toEqual([]);
         expect(h.state.logs.some((l) => l.includes("User not found!"))).toBe(true);
     });
 
-    it("a Firestore failure answers 200 with an error body", async () => {
+    it("a Firestore failure answers 500, so Stripe sends it again", async () => {
         h.state.db.failWith = new Error("unavailable");
         const res = await deliver("product.created", product());
-        expect(res.statusCode).toBe(200);
+        expect(res.statusCode).toBe(500);
         expect(JSON.parse(res._getData())).toEqual(failed);
     });
 
-    it("a Stripe failure answers 200 with an error body", async () => {
+    it("a Stripe failure answers 500, so Stripe sends it again", async () => {
         seedCustomer();
         stripe().when("subscriptions.retrieve", () => {
             throw new Error("rate limited");
         });
         const res = await deliver("customer.subscription.updated", subscription());
-        expect(res.statusCode).toBe(200);
+        expect(res.statusCode).toBe(500);
         expect(JSON.parse(res._getData())).toEqual(failed);
     });
 
-    it("invoice.upcoming, which has no id, fails and answers 200 with an error body", async () => {
+    it("invoice.upcoming, which has no id, fails and answers 500, so Stripe sends it again", async () => {
         seedCustomer();
         const res = await deliver("invoice.upcoming", invoice({ id: undefined }));
-        expect(res.statusCode).toBe(200);
+        expect(res.statusCode).toBe(500);
         expect(JSON.parse(res._getData())).toEqual(failed);
         expect(h.state.db.writes).toEqual([]);
     });

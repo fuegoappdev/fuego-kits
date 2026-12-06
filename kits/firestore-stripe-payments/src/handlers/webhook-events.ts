@@ -2,7 +2,8 @@
  * Copyright 2020 Stripe, Inc.
  * Modified by Fuego, 2026: a function kit. `admin` is the kit's ../admin
  * (firebase-admin 14 has no namespaced API); the request and response types
- * of a 2nd gen HTTPS function.
+ * of a 2nd gen HTTPS function. src/index.ts deploys this handler (the
+ * extension deployed an inline copy that answered 200 on errors).
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.

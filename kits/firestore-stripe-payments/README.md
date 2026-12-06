@@ -116,7 +116,8 @@ never the API key or the signing secret.
    extension listed: `product.*`, `price.*`, `checkout.session.completed`,
    `customer.subscription.*`, `payment_intent.processing`, `.succeeded`,
    `.canceled` and `.payment_failed`, and optionally `tax_rate.created`,
-   `tax_rate.updated` and the `invoice.*` events.
+   `tax_rate.updated` and the `invoice.*` events but `invoice.upcoming`
+   (see below).
 2. Put the endpoint's signing secret in `STRIPE_WEBHOOK_SECRET` and deploy
    again.
 
@@ -178,6 +179,13 @@ both secrets included, and the functions keep the extension's region.
   the extension's did.
 - The Stripe client and the custom events channel start at the first call
   instead of when the functions load.
+- **A webhook event that fails answers 500**, so Stripe sends it again (for
+  up to three days in live mode): a Firestore or Stripe error, or an event for
+  a Stripe customer with no customer document. The extension answered 200 and
+  the event was lost. A bad signature still answers 401, and an event type the
+  kit does not handle 200. `invoice.upcoming` events carry no invoice id, so
+  the kit cannot store them and they fail every time: leave them out of the
+  endpoint's events (the extension listed them, and dropped them silently).
 - The functions run as a service account holding only the roles listed above,
   and each binds only the secrets it reads.
 - Tests were added next to the extension's own unit tests (ported from jest to
