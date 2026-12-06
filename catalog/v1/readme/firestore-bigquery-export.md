@@ -41,7 +41,7 @@ can't see: without them the deploy fails with `Couldn't find firebase-functions
 package in your source code`.
 
 ```sh
-npm install @firebase-function-kits/firestore-bigquery-export@0.1.0 firebase-functions@7 firebase-admin@14
+npm install @firebase-function-kits/firestore-bigquery-export@0.1.1 firebase-functions@7 firebase-admin@14
 npm install --save-dev typescript@5
 ```
 
@@ -185,6 +185,9 @@ received by onDocumentWritten trigger` (at `LOG_LEVEL=info`), then query again.
 Settings go in the instance's `.env` (or `.env.<project-id>`). If a setting
 isn't there, the deploy asks you for it, suggesting the default, and saves your
 answer to `.env.<project-id>`.
+
+A value that contains `#` may need quotes in `.env`; see
+[Quote settings that contain a hash sign](../README.md#quote-settings-that-contain-a-hash-sign).
 
 A setting with **No** under "Can be blank" fails the deploy on a line like
 `DATASET_ID=`. Give it a value, or remove the line and answer the prompt.
@@ -391,6 +394,27 @@ and their queue.
   `toTrackerConfig`, `ViewType`, `DocumentWriteEvent`, `HandlerContext`,
   `SerializedDocumentChange`, `ChangeType`, and the types
   `ChangeTrackerConfig` and `FirestoreBigQueryEventHistoryTracker`.
+
+## Reporting bugs
+
+File bugs in the
+[firebase/extensions issue tracker](https://github.com/firebase/extensions/issues/new?template=bug.md)
+using the bug template, with `firestore-bigquery-export kit` in the title.
+Include:
+
+- The kit version (run `npm ls @firebase-function-kits/firestore-bigquery-export`
+  in your `functions/` or `function-kits/<kit-name>/` directory), your
+  `firebase-tools` version (`firebase --version`) and Node.js version.
+- Your configuration, with secrets and project details redacted. This is
+  `functions/.env`, or `function-kits/<kit-name>/config-<instance-id>/.env.<project-id>`
+  if you used the guided installer.
+- Steps to reproduce, the result you expected, and the result you got.
+- Logs from the `fsexportbigquery` and `syncBigQuery` functions in Cloud
+  Logging (with their `kit-<instance-id>-` prefix if you deploy instances).
+  Setting `LOG_LEVEL=debug` and reproducing again gives the most detail.
+
+If you migrated from the extension, say so and include the extension version
+you migrated from.
 
 ## License
 
