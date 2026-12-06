@@ -111,3 +111,42 @@ export function memoryLog() {
     };
     return { lines, log };
 }
+
+type Doc = Record<string, unknown>;
+
+/** Documents by path; collections are the direct children of a path. */
+export class FakeFirestore {
+    readonly docs = new Map<string, Doc>();
+    queries = 0;
+
+    private snap(path: string) {
+        const data = this.docs.get(path);
+        return { id: path.split("/").pop() as string, exists: data !== undefined, ref: { path }, data: () => data };
+    }
+
+    doc(path: string) {
+        return { get: async () => this.snap(path) };
+    }
+
+    collection(path: string) {
+        const store = this;
+        type Q = { filters: Array<[string, unknown]>; after: string | null; max: number };
+        const make = (q: Q): import("../src/sources/firestore.js").QueryLike => ({
+            where: (field, _op, value) => make({ ...q, filters: [...q.filters, [field, value]] }),
+            orderBy: () => make(q),
+            startAfter: (s) => make({ ...q, after: s.id }),
+            limit: (n) => make({ ...q, max: n }),
+            get: async () => {
+                store.queries++;
+                const depth = path.split("/").length + 1;
+                const ids = [...store.docs.keys()]
+                    .filter((p) => p.startsWith(`${path}/`) && p.split("/").length === depth)
+                    .filter((p) => q.filters.every(([f, v]) => f.split(".").reduce<unknown>((o, k) => (o as Doc | undefined)?.[k], store.docs.get(p)) === v))
+                    .sort()
+                    .filter((p) => q.after === null || (p.split("/").pop() as string) > q.after);
+                return { docs: ids.slice(0, q.max).map((p) => store.snap(p)) };
+            },
+        });
+        return make({ filters: [], after: null, max: Infinity });
+    }
+}
