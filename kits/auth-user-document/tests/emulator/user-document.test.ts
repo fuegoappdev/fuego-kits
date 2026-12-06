@@ -68,7 +68,7 @@ beforeAll(async () => {
     writeFileSync(`${work}functions/index.js`, `module.exports = require(${JSON.stringify(kitLib)});\n`);
     writeFileSync(
         `${work}functions/.env`,
-        'USERS_COLLECTION=members\nDATABASE=(default)\nFIELDS=email,displayName,providerIds,createdAt\nEXTRA_FIELDS={"role":"user"}\nON_EXISTING=merge-missing\nON_DELETE=mark\nBACKFILL=false\n',
+        'USERS_COLLECTION=members\nDATABASE=(default)\nDATABASE_REGION=nam5\nFIELDS=email,displayName,providerIds,createdAt\nEXTRA_FIELDS={"role":"user"}\nON_EXISTING=merge-missing\nON_DELETE=mark\nBACKFILL=false\n',
     );
     emulators = spawn("firebase", ["emulators:start", "--project", PROJECT, "--only", "functions,auth,firestore"], {
         cwd: work,

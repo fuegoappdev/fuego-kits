@@ -95,6 +95,7 @@ projects stay inside the free tiers.
 | --- | --- | --- |
 | `USERS_COLLECTION` | `users` | The collection of user documents, one per uid. A nested collection works (`tenants/acme/users`). |
 | `DATABASE` | `(default)` | The Firestore database that holds it. |
+| `DATABASE_REGION` | none | The database's location (`nam5`, `eur3`, `europe-west1`…). The functions deploy to the matching Cloud Run region, next to the data. |
 | `FIELDS` | email, displayName, photoURL, createdAt | Which account fields to copy: `email`, `displayName`, `photoURL`, `phoneNumber`, `emailVerified`, `providerIds`, `createdAt`. `uid` is always written. |
 | `EXTRA_FIELDS` | empty | A JSON object of fixed values for every new document, e.g. `{"role":"user"}`. The account's fields win over the same key; `uid` cannot be set. |
 | `ON_EXISTING` | `merge-missing` | `merge-missing` adds only the missing fields; `skip` leaves the document. |

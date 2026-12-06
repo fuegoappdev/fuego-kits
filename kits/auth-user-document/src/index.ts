@@ -10,6 +10,7 @@ import { afterFirstDeploy } from "firebase-functions/lifecycle";
 import { onTaskDispatched } from "firebase-functions/tasks";
 import { requiresAPI, requiresRole } from "firebase-functions/v2";
 import { instanceId, kitLogger } from "../../_common/src/log.js";
+import { regionOption } from "../../_common/src/region.js";
 import { firstPage, type PagePayload, queuePath } from "../../_common/src/tasks.js";
 import { type Config, configFromParams, DATABASE } from "./config.js";
 import { backfillPage, type BackfillCursor, type DbLike, handleDeleted, userToDocument, writeUserDocument } from "./lib.js";
@@ -79,7 +80,7 @@ function config(): Config | null {
 const toTimestamp = (date: Date) => Timestamp.fromDate(date);
 
 // retry: a Firestore error is retried; both handlers are safe to run twice.
-export const onUserCreatedDoc = onUserCreated({ retry: true }, async (event) => {
+export const onUserCreatedDoc = onUserCreated({ ...regionOption(), retry: true }, async (event) => {
     const c = config();
     const user = event.data;
     if (!c || !user) {
@@ -89,7 +90,7 @@ export const onUserCreatedDoc = onUserCreated({ retry: true }, async (event) => 
     log().info("user document", { result, eventId: event.id });
 });
 
-export const onUserDeletedDoc = onUserDeleted({ retry: true }, async (event) => {
+export const onUserDeletedDoc = onUserDeleted({ ...regionOption(), retry: true }, async (event) => {
     const c = config();
     const user = event.data;
     if (!c || !user) {
@@ -104,6 +105,7 @@ export const onUserDeletedDoc = onUserDeleted({ retry: true }, async (event) => 
 // body): it does nothing unless BACKFILL is on.
 export const backfillUsers = onTaskDispatched<Partial<PagePayload<BackfillCursor>>>(
     {
+        ...regionOption(),
         retryConfig: { maxAttempts: 5, minBackoffSeconds: 30 },
         rateLimits: { maxConcurrentDispatches: 1, maxDispatchesPerSecond: 1 },
         timeoutSeconds: 540,
@@ -121,7 +123,7 @@ export const backfillUsers = onTaskDispatched<Partial<PagePayload<BackfillCursor
         }
         const payload: PagePayload<BackfillCursor> = started
             ? { runId: request.data.runId!, page: request.data.page ?? 0, cursor: request.data.cursor ?? null }
-            : firstPage<BackfillCursor>(randomUUID());
+            : firstPage<BackfillCursor>(request.id || randomUUID()); // a retried start reuses its run id
         const app = getApps()[0] ?? initializeApp();
         await backfillPage(c, payload, {
             db: db(),
