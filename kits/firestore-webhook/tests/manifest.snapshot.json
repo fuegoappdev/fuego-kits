@@ -1,0 +1,322 @@
+{
+  "functions": [
+    {
+      "name": "onDocumentChange",
+      "trigger": "firestore",
+      "eventType": "google.cloud.firestore.document.v1.written",
+      "resource": "{{ params.COLLECTION_PATH }}/{documentId}"
+    }
+  ],
+  "params": [
+    {
+      "name": "COLLECTION_PATH",
+      "label": "Collection path",
+      "description": "The collection whose documents are watched. Wildcards stand for any id, for example `users/{uid}/orders`; their values reach the payload as `params`. Do not add the document id: `{documentId}` is added for you.",
+      "type": "string"
+    },
+    {
+      "name": "DATABASE",
+      "label": "Firestore database",
+      "description": "The id of the Firestore database that holds the collection.",
+      "type": "string",
+      "default": "(default)"
+    },
+    {
+      "name": "DATABASE_REGION",
+      "label": "Firestore database location",
+      "description": "Where the Firestore database is located (see the Firestore page of the Google Cloud console). The function deploys to the Cloud Run region of this location.",
+      "input": {
+        "select": {
+          "options": [
+            {
+              "label": "Multi-region (Europe - Belgium and Netherlands)",
+              "value": "eur3"
+            },
+            {
+              "label": "Multi-region (United States)",
+              "value": "nam5"
+            },
+            {
+              "label": "Multi-region (Iowa, North Virginia, and Oklahoma)",
+              "value": "nam7"
+            },
+            {
+              "label": "Iowa (us-central1)",
+              "value": "us-central1"
+            },
+            {
+              "label": "Oregon (us-west1)",
+              "value": "us-west1"
+            },
+            {
+              "label": "Los Angeles (us-west2)",
+              "value": "us-west2"
+            },
+            {
+              "label": "Salt Lake City (us-west3)",
+              "value": "us-west3"
+            },
+            {
+              "label": "Las Vegas (us-west4)",
+              "value": "us-west4"
+            },
+            {
+              "label": "South Carolina (us-east1)",
+              "value": "us-east1"
+            },
+            {
+              "label": "Northern Virginia (us-east4)",
+              "value": "us-east4"
+            },
+            {
+              "label": "Columbus (us-east5)",
+              "value": "us-east5"
+            },
+            {
+              "label": "Dallas (us-south1)",
+              "value": "us-south1"
+            },
+            {
+              "label": "Montreal (northamerica-northeast1)",
+              "value": "northamerica-northeast1"
+            },
+            {
+              "label": "Toronto (northamerica-northeast2)",
+              "value": "northamerica-northeast2"
+            },
+            {
+              "label": "Queretaro (northamerica-south1)",
+              "value": "northamerica-south1"
+            },
+            {
+              "label": "Sao Paulo (southamerica-east1)",
+              "value": "southamerica-east1"
+            },
+            {
+              "label": "Santiago (southamerica-west1)",
+              "value": "southamerica-west1"
+            },
+            {
+              "label": "Belgium (europe-west1)",
+              "value": "europe-west1"
+            },
+            {
+              "label": "London (europe-west2)",
+              "value": "europe-west2"
+            },
+            {
+              "label": "Frankfurt (europe-west3)",
+              "value": "europe-west3"
+            },
+            {
+              "label": "Netherlands (europe-west4)",
+              "value": "europe-west4"
+            },
+            {
+              "label": "Zurich (europe-west6)",
+              "value": "europe-west6"
+            },
+            {
+              "label": "Milan (europe-west8)",
+              "value": "europe-west8"
+            },
+            {
+              "label": "Paris (europe-west9)",
+              "value": "europe-west9"
+            },
+            {
+              "label": "Berlin (europe-west10)",
+              "value": "europe-west10"
+            },
+            {
+              "label": "Turin (europe-west12)",
+              "value": "europe-west12"
+            },
+            {
+              "label": "Madrid (europe-southwest1)",
+              "value": "europe-southwest1"
+            },
+            {
+              "label": "Finland (europe-north1)",
+              "value": "europe-north1"
+            },
+            {
+              "label": "Stockholm (europe-north2)",
+              "value": "europe-north2"
+            },
+            {
+              "label": "Warsaw (europe-central2)",
+              "value": "europe-central2"
+            },
+            {
+              "label": "Doha (me-central1)",
+              "value": "me-central1"
+            },
+            {
+              "label": "Dammam (me-central2)",
+              "value": "me-central2"
+            },
+            {
+              "label": "Tel Aviv (me-west1)",
+              "value": "me-west1"
+            },
+            {
+              "label": "Mumbai (asia-south1)",
+              "value": "asia-south1"
+            },
+            {
+              "label": "Delhi (asia-south2)",
+              "value": "asia-south2"
+            },
+            {
+              "label": "Singapore (asia-southeast1)",
+              "value": "asia-southeast1"
+            },
+            {
+              "label": "Jakarta (asia-southeast2)",
+              "value": "asia-southeast2"
+            },
+            {
+              "label": "Taiwan (asia-east1)",
+              "value": "asia-east1"
+            },
+            {
+              "label": "Hong Kong (asia-east2)",
+              "value": "asia-east2"
+            },
+            {
+              "label": "Tokyo (asia-northeast1)",
+              "value": "asia-northeast1"
+            },
+            {
+              "label": "Osaka (asia-northeast2)",
+              "value": "asia-northeast2"
+            },
+            {
+              "label": "Seoul (asia-northeast3)",
+              "value": "asia-northeast3"
+            },
+            {
+              "label": "Sydney (australia-southeast1)",
+              "value": "australia-southeast1"
+            },
+            {
+              "label": "Melbourne (australia-southeast2)",
+              "value": "australia-southeast2"
+            },
+            {
+              "label": "Johannesburg (africa-south1)",
+              "value": "africa-south1"
+            }
+          ]
+        }
+      },
+      "type": "string"
+    },
+    {
+      "type": "secret",
+      "name": "WEBHOOK_URL",
+      "label": "Webhook URL",
+      "description": "The HTTPS address that receives the changes. Kept in Secret Manager: a Slack or Discord webhook URL lets anyone post to your channel."
+    },
+    {
+      "name": "EVENTS",
+      "label": "Changes to send",
+      "description": "Which changes are sent.",
+      "input": {
+        "multiSelect": {
+          "options": [
+            {
+              "label": "Document created",
+              "value": "created"
+            },
+            {
+              "label": "Document updated",
+              "value": "updated"
+            },
+            {
+              "label": "Document deleted",
+              "value": "deleted"
+            }
+          ]
+        }
+      },
+      "type": "list",
+      "default": [
+        "created",
+        "updated",
+        "deleted"
+      ]
+    },
+    {
+      "name": "FORMAT",
+      "label": "Format",
+      "description": "JSON sends the whole change (signed when a signing secret is set); Slack and Discord send a message built from the message template.",
+      "input": {
+        "select": {
+          "options": [
+            {
+              "label": "JSON",
+              "value": "json"
+            },
+            {
+              "label": "Slack",
+              "value": "slack"
+            },
+            {
+              "label": "Discord",
+              "value": "discord"
+            }
+          ]
+        }
+      },
+      "type": "string",
+      "default": "json"
+    },
+    {
+      "name": "MESSAGE_TEMPLATE",
+      "label": "Message template (Slack and Discord)",
+      "description": "The message text. `{{type}}`, `{{path}}`, `{{id}}`, `{{params.<wildcard>}}`, `{{after.<field>}}` and `{{before.<field>}}` are replaced by their values. Empty: `Document {{type}}: {{path}}`.",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "name": "WATCH_FIELDS",
+      "label": "Watched fields",
+      "description": "Send an update only when one of these fields changed (`status`, `address.city`). Empty: every update. Created and deleted documents are always sent.",
+      "type": "list",
+      "default": []
+    },
+    {
+      "name": "INCLUDE_BEFORE",
+      "label": "Include the previous document",
+      "description": "JSON format: add the document as it was before the change (`before`).",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "type": "secret",
+      "name": "SIGNING_SECRET",
+      "label": "Signing secret",
+      "description": "A random string your endpoint shares to check the X-Fuego-Signature header. Enter `none` to send unsigned requests."
+    },
+    {
+      "name": "MAX_EVENT_AGE_MINUTES",
+      "label": "Maximum event age (minutes)",
+      "description": "A change older than this is not sent, even when its delivery is retried: an endpoint that was down gets no storm of old changes. 0 sends every change.",
+      "type": "int",
+      "default": 60
+    }
+  ],
+  "roles": [
+    "roles/eventarc.eventReceiver",
+    "roles/run.invoker"
+  ],
+  "apis": [
+    {
+      "api": "firestore.googleapis.com",
+      "reason": "Delivers the changes of the watched Firestore collection."
+    }
+  ],
+  "lifecycleHooks": []
+}
