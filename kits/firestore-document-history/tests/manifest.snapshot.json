@@ -1,0 +1,296 @@
+{
+  "functions": [
+    {
+      "name": "recordDocumentChange",
+      "trigger": "firestore",
+      "eventType": "google.cloud.firestore.document.v1.written.withAuthContext",
+      "resource": "{{ params.COLLECTION_PATH }}/{documentId}"
+    }
+  ],
+  "params": [
+    {
+      "name": "COLLECTION_PATH",
+      "label": "Collection path",
+      "description": "The collection whose documents get a history. Wildcards stand for any id, for example `users/{uid}/orders`. Do not add the document id: `{documentId}` is added for you.",
+      "type": "string"
+    },
+    {
+      "name": "DATABASE",
+      "label": "Firestore database",
+      "description": "The id of the Firestore database that holds the collection. The history is written to the same database.",
+      "type": "string",
+      "default": "(default)"
+    },
+    {
+      "name": "DATABASE_REGION",
+      "label": "Firestore database location",
+      "description": "Where the Firestore database is located (see the Firestore page of the Google Cloud console). The function deploys to the Cloud Run region of this location.",
+      "input": {
+        "select": {
+          "options": [
+            {
+              "label": "Multi-region (Europe - Belgium and Netherlands)",
+              "value": "eur3"
+            },
+            {
+              "label": "Multi-region (United States)",
+              "value": "nam5"
+            },
+            {
+              "label": "Multi-region (Iowa, North Virginia, and Oklahoma)",
+              "value": "nam7"
+            },
+            {
+              "label": "Iowa (us-central1)",
+              "value": "us-central1"
+            },
+            {
+              "label": "Oregon (us-west1)",
+              "value": "us-west1"
+            },
+            {
+              "label": "Los Angeles (us-west2)",
+              "value": "us-west2"
+            },
+            {
+              "label": "Salt Lake City (us-west3)",
+              "value": "us-west3"
+            },
+            {
+              "label": "Las Vegas (us-west4)",
+              "value": "us-west4"
+            },
+            {
+              "label": "South Carolina (us-east1)",
+              "value": "us-east1"
+            },
+            {
+              "label": "Northern Virginia (us-east4)",
+              "value": "us-east4"
+            },
+            {
+              "label": "Columbus (us-east5)",
+              "value": "us-east5"
+            },
+            {
+              "label": "Dallas (us-south1)",
+              "value": "us-south1"
+            },
+            {
+              "label": "Montreal (northamerica-northeast1)",
+              "value": "northamerica-northeast1"
+            },
+            {
+              "label": "Toronto (northamerica-northeast2)",
+              "value": "northamerica-northeast2"
+            },
+            {
+              "label": "Queretaro (northamerica-south1)",
+              "value": "northamerica-south1"
+            },
+            {
+              "label": "Sao Paulo (southamerica-east1)",
+              "value": "southamerica-east1"
+            },
+            {
+              "label": "Santiago (southamerica-west1)",
+              "value": "southamerica-west1"
+            },
+            {
+              "label": "Belgium (europe-west1)",
+              "value": "europe-west1"
+            },
+            {
+              "label": "London (europe-west2)",
+              "value": "europe-west2"
+            },
+            {
+              "label": "Frankfurt (europe-west3)",
+              "value": "europe-west3"
+            },
+            {
+              "label": "Netherlands (europe-west4)",
+              "value": "europe-west4"
+            },
+            {
+              "label": "Zurich (europe-west6)",
+              "value": "europe-west6"
+            },
+            {
+              "label": "Milan (europe-west8)",
+              "value": "europe-west8"
+            },
+            {
+              "label": "Paris (europe-west9)",
+              "value": "europe-west9"
+            },
+            {
+              "label": "Berlin (europe-west10)",
+              "value": "europe-west10"
+            },
+            {
+              "label": "Turin (europe-west12)",
+              "value": "europe-west12"
+            },
+            {
+              "label": "Madrid (europe-southwest1)",
+              "value": "europe-southwest1"
+            },
+            {
+              "label": "Finland (europe-north1)",
+              "value": "europe-north1"
+            },
+            {
+              "label": "Stockholm (europe-north2)",
+              "value": "europe-north2"
+            },
+            {
+              "label": "Warsaw (europe-central2)",
+              "value": "europe-central2"
+            },
+            {
+              "label": "Doha (me-central1)",
+              "value": "me-central1"
+            },
+            {
+              "label": "Dammam (me-central2)",
+              "value": "me-central2"
+            },
+            {
+              "label": "Tel Aviv (me-west1)",
+              "value": "me-west1"
+            },
+            {
+              "label": "Mumbai (asia-south1)",
+              "value": "asia-south1"
+            },
+            {
+              "label": "Delhi (asia-south2)",
+              "value": "asia-south2"
+            },
+            {
+              "label": "Singapore (asia-southeast1)",
+              "value": "asia-southeast1"
+            },
+            {
+              "label": "Jakarta (asia-southeast2)",
+              "value": "asia-southeast2"
+            },
+            {
+              "label": "Taiwan (asia-east1)",
+              "value": "asia-east1"
+            },
+            {
+              "label": "Hong Kong (asia-east2)",
+              "value": "asia-east2"
+            },
+            {
+              "label": "Tokyo (asia-northeast1)",
+              "value": "asia-northeast1"
+            },
+            {
+              "label": "Osaka (asia-northeast2)",
+              "value": "asia-northeast2"
+            },
+            {
+              "label": "Seoul (asia-northeast3)",
+              "value": "asia-northeast3"
+            },
+            {
+              "label": "Sydney (australia-southeast1)",
+              "value": "australia-southeast1"
+            },
+            {
+              "label": "Melbourne (australia-southeast2)",
+              "value": "australia-southeast2"
+            },
+            {
+              "label": "Johannesburg (africa-south1)",
+              "value": "africa-south1"
+            }
+          ]
+        }
+      },
+      "type": "string"
+    },
+    {
+      "name": "HISTORY_LOCATION",
+      "label": "Where the history goes",
+      "description": "Subcollection keeps each document's history under the document (`<document>/_history/<entry>`). Collection keeps every entry in one top-level collection, with `path`, `collection` and `documentId` fields to query it.",
+      "input": {
+        "select": {
+          "options": [
+            {
+              "label": "A subcollection of each document",
+              "value": "subcollection"
+            },
+            {
+              "label": "One top-level collection",
+              "value": "collection"
+            }
+          ]
+        }
+      },
+      "type": "string",
+      "default": "subcollection"
+    },
+    {
+      "name": "HISTORY_NAME",
+      "label": "History collection name",
+      "description": "The id of the history collection (the subcollection, or the top-level collection). Documents inside a collection with this id are never recorded.",
+      "type": "string",
+      "default": "_history"
+    },
+    {
+      "name": "STORE",
+      "label": "What each entry keeps",
+      "description": "After keeps the document as it is after the change. Before and after also keeps it as it was (about twice the storage). Changed fields keeps only the new values of the fields that changed (`changes`) and the names of the removed ones (`removedFields`).",
+      "input": {
+        "select": {
+          "options": [
+            {
+              "label": "After",
+              "value": "after"
+            },
+            {
+              "label": "Before and after",
+              "value": "before-and-after"
+            },
+            {
+              "label": "Changed fields",
+              "value": "changed-fields"
+            }
+          ]
+        }
+      },
+      "type": "string",
+      "default": "after"
+    },
+    {
+      "name": "IGNORE_FIELDS",
+      "label": "Ignored fields",
+      "description": "Fields whose changes alone record nothing, such as `updatedAt` or `stats.views` (a dot goes down into a map). They are still stored when something else changed. Empty: every change is recorded.",
+      "type": "list",
+      "default": []
+    },
+    {
+      "name": "RETENTION_DAYS",
+      "label": "Retention (days)",
+      "description": "Sets `expireAt` on each entry, this many days after the change. Entries are deleted only once you turn on a TTL policy on `expireAt` (see the README). 0 keeps entries for ever and sets no `expireAt`.",
+      "type": "int",
+      "default": 0
+    }
+  ],
+  "roles": [
+    "roles/datastore.user",
+    "roles/eventarc.eventReceiver",
+    "roles/run.invoker"
+  ],
+  "apis": [
+    {
+      "api": "firestore.googleapis.com",
+      "reason": "Delivers the changes of the collection and holds their history."
+    }
+  ],
+  "lifecycleHooks": []
+}
