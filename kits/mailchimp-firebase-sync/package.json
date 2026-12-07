@@ -1,0 +1,59 @@
+{
+  "name": "@fuegoapp/kit-mailchimp-firebase-sync",
+  "version": "0.5.4-rc.0",
+  "description": "Adds new Firebase Authentication users to a Mailchimp audience, removes deleted ones, and drives member tags, merge fields and member events from Firestore documents. A port of Mailchimp's Firebase Extension mailchimp-firebase-sync.",
+  "license": "Apache-2.0",
+  "author": "Fuego (https://fuegoapp.dev)",
+  "homepage": "https://github.com/fuegoappdev/fuego-kits/tree/main/kits/mailchimp-firebase-sync#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fuegoappdev/fuego-kits.git",
+    "directory": "kits/mailchimp-firebase-sync"
+  },
+  "keywords": [
+    "firebase",
+    "function-kit",
+    "cloud-functions",
+    "fuego",
+    "mailchimp",
+    "authentication",
+    "firestore",
+    "email-marketing"
+  ],
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./lib": "./lib/lib.js"
+  },
+  "files": [
+    "lib",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-kit.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && tsc --noEmit && vitest run",
+    "test:unit": "vitest run --exclude tests/discovery.test.ts"
+  },
+  "dependencies": {
+    "@mailchimp/mailchimp_marketing": "^3.0.80",
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0",
+    "jmespath": "^0.16.0",
+    "jsonschema": "^1.5.0",
+    "lodash": "^4.18.1"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@types/jmespath": "^0.15.2",
+    "@types/lodash": "^4.17.28"
+  }
+}

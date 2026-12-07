@@ -1,0 +1,27 @@
+Manage Marketing with Mailchimp, a Fuego function kit
+Copyright 2026 Fuego
+
+This kit is a port of the Firebase Extension "Manage Marketing with Mailchimp"
+(mailchimp/mailchimp-firebase-sync), version 0.5.4:
+
+  Repository: https://github.com/mailchimp/Firebase
+  Directory:  functions (and extension.yaml at the root)
+  Commit:     a9d2887d439f4c4985bac4751a5e2eae6380603c
+  Copyright 2019 Google LLC (functions/logs.js, extension.yaml)
+  Licensed under the Apache License, Version 2.0
+
+The published 0.5.4 (Firebase Extensions registry) matches this commit.
+
+Original authors: Mailchimp (https://mailchimp.com), with contributions by
+Lauren Long (https://github.com/laurenzlong), Chris Bianca
+(https://github.com/chrisbianca), Invertase (https://github.com/invertase),
+Amr Desouky (https://github.com/desoukya) and Bart Breen
+(https://github.com/barticus).
+
+The files of src/ derived from the extension carry the copyright and licence
+header of the repository's sources (functions/index.js, config.js and
+validation.js had none of their own); each file Fuego changed says so under
+it. The changes are listed under "What changed from the extension" in
+README.md. tests/upstream/ holds the extension's jest tests, ported to vitest
+with their bodies unchanged. tests/fixtures/extension.yaml is an unmodified
+copy of the extension's extension.yaml.
