@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // The extension's own settings (functions/tsconfig.json): strictNullChecks
+  // without the rest of strict, so its sources type-check unchanged.
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": false,
+    "strictNullChecks": true,
+    "noImplicitReturns": true,
+    "noUncheckedIndexedAccess": false
+  },
+  "include": ["src"]
+}

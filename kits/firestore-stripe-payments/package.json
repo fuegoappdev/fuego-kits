@@ -1,0 +1,53 @@
+{
+  "name": "@fuegoapp/kit-firestore-stripe-payments",
+  "version": "0.3.12-rc.0",
+  "description": "Syncs Stripe products, prices, customers, subscriptions and payments with Cloud Firestore, creates Checkout and customer portal sessions, and sets a stripeRole custom claim. A community port of the Firebase Extension firestore-stripe-payments (Run Payments with Stripe).",
+  "license": "Apache-2.0",
+  "author": "Fuego (https://fuegoapp.dev)",
+  "homepage": "https://github.com/fuegoappdev/fuego-kits/tree/main/kits/firestore-stripe-payments#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fuegoappdev/fuego-kits.git",
+    "directory": "kits/firestore-stripe-payments"
+  },
+  "keywords": [
+    "firebase",
+    "function-kit",
+    "cloud-functions",
+    "fuego",
+    "stripe",
+    "payments",
+    "subscriptions",
+    "firestore",
+    "authentication"
+  ],
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./lib": "./lib/lib.js"
+  },
+  "files": [
+    "lib",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-kit.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && tsc --noEmit && vitest run",
+    "test:unit": "vitest run --exclude tests/discovery.test.ts"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0",
+    "stripe": "11.15.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

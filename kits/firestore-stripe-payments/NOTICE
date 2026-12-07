@@ -1,0 +1,29 @@
+Run Payments with Stripe, a Fuego function kit
+Copyright 2026 Fuego
+
+This kit is a port of the Firebase Extension "Run Payments with Stripe"
+(firestore-stripe-payments), version 0.3.12:
+
+  Repository: https://github.com/invertase/stripe-firebase-extensions
+              (archived; extension.yaml names
+              https://github.com/stripe/stripe-firebase-extensions)
+  Directory:  firestore-stripe-payments
+  Commit:     ebaf76f028f3f1324a60d6ded4d4a8a657585b4b (the directory last
+              changed at 96df62858190bac67572a73c75f49f8ec12c4f12)
+  Copyright 2020 Stripe, Inc.
+  Licensed under the Apache License, Version 2.0
+
+Original authors: Invertase (https://invertase.io), with contributions by
+Thorsten Schaeff (https://twitter.com/thorwebdev) and Firebase
+(https://firebase.google.com).
+
+The files of src/ derived from the extension carry its copyright and licence
+header; each file Fuego changed says so under it. src/admin.ts is Fuego's.
+The changes are listed under "What changed from the extension" in README.md.
+tests/upstream/ holds the extension's jest unit tests, ported to vitest with
+their bodies unchanged. tests/fixtures/extension.yaml is an unmodified copy of
+the extension's extension.yaml.
+
+This kit is not affiliated with, endorsed or supported by Stripe, Inc.,
+Invertase or Google. "Stripe" is a trademark of Stripe, Inc., used here only
+to say which service the kit works with.
