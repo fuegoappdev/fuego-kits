@@ -1,0 +1,416 @@
+{
+  "functions": [
+    {
+      "name": "deleteExpiredExports",
+      "trigger": "scheduled",
+      "schedule": "every 6 hours"
+    },
+    {
+      "name": "onExportRequested",
+      "trigger": "firestore",
+      "eventType": "google.cloud.firestore.document.v1.created",
+      "resource": "{{ params.EXPORTS_COLLECTION }}/{exportId}"
+    },
+    {
+      "name": "requestExport",
+      "trigger": "callable"
+    },
+    {
+      "name": "runExport",
+      "trigger": "taskQueue"
+    }
+  ],
+  "params": [
+    {
+      "name": "FIRESTORE_PATHS",
+      "label": "Cloud Firestore paths",
+      "description": "Documents and collections that hold the user's data, separated by commas. Use {UID} for the user's id: users/{UID},users/{UID}/orders. A path with an even number of segments is a document, an odd number a collection (its documents, not their subcollections). Leave empty if you don't use Cloud Firestore.",
+      "input": {
+        "text": {
+          "example": "users/{UID},users/{UID}/orders"
+        }
+      },
+      "type": "string",
+      "default": ""
+    },
+    {
+      "name": "FIRESTORE_QUERIES",
+      "label": "Cloud Firestore queries",
+      "description": "Collections whose documents name the user in a field, as collection:field separated by commas: orders:userId exports every document of orders whose userId equals the user's id. Leave empty for none.",
+      "input": {
+        "text": {
+          "example": "orders:userId,comments:authorId"
+        }
+      },
+      "type": "string",
+      "default": ""
+    },
+    {
+      "name": "DATABASE",
+      "label": "Firestore database",
+      "description": "The id of the Firestore database that holds the user's data and the export status documents.",
+      "type": "string",
+      "default": "(default)"
+    },
+    {
+      "name": "DATABASE_REGION",
+      "label": "Firestore database location",
+      "description": "Where the Firestore database is located (see the Firestore page of the Google Cloud console). The function deploys to the Cloud Run region of this location.",
+      "input": {
+        "select": {
+          "options": [
+            {
+              "label": "Multi-region (Europe - Belgium and Netherlands)",
+              "value": "eur3"
+            },
+            {
+              "label": "Multi-region (United States)",
+              "value": "nam5"
+            },
+            {
+              "label": "Multi-region (Iowa, North Virginia, and Oklahoma)",
+              "value": "nam7"
+            },
+            {
+              "label": "Iowa (us-central1)",
+              "value": "us-central1"
+            },
+            {
+              "label": "Oregon (us-west1)",
+              "value": "us-west1"
+            },
+            {
+              "label": "Los Angeles (us-west2)",
+              "value": "us-west2"
+            },
+            {
+              "label": "Salt Lake City (us-west3)",
+              "value": "us-west3"
+            },
+            {
+              "label": "Las Vegas (us-west4)",
+              "value": "us-west4"
+            },
+            {
+              "label": "South Carolina (us-east1)",
+              "value": "us-east1"
+            },
+            {
+              "label": "Northern Virginia (us-east4)",
+              "value": "us-east4"
+            },
+            {
+              "label": "Columbus (us-east5)",
+              "value": "us-east5"
+            },
+            {
+              "label": "Dallas (us-south1)",
+              "value": "us-south1"
+            },
+            {
+              "label": "Montreal (northamerica-northeast1)",
+              "value": "northamerica-northeast1"
+            },
+            {
+              "label": "Toronto (northamerica-northeast2)",
+              "value": "northamerica-northeast2"
+            },
+            {
+              "label": "Queretaro (northamerica-south1)",
+              "value": "northamerica-south1"
+            },
+            {
+              "label": "Sao Paulo (southamerica-east1)",
+              "value": "southamerica-east1"
+            },
+            {
+              "label": "Santiago (southamerica-west1)",
+              "value": "southamerica-west1"
+            },
+            {
+              "label": "Belgium (europe-west1)",
+              "value": "europe-west1"
+            },
+            {
+              "label": "London (europe-west2)",
+              "value": "europe-west2"
+            },
+            {
+              "label": "Frankfurt (europe-west3)",
+              "value": "europe-west3"
+            },
+            {
+              "label": "Netherlands (europe-west4)",
+              "value": "europe-west4"
+            },
+            {
+              "label": "Zurich (europe-west6)",
+              "value": "europe-west6"
+            },
+            {
+              "label": "Milan (europe-west8)",
+              "value": "europe-west8"
+            },
+            {
+              "label": "Paris (europe-west9)",
+              "value": "europe-west9"
+            },
+            {
+              "label": "Berlin (europe-west10)",
+              "value": "europe-west10"
+            },
+            {
+              "label": "Turin (europe-west12)",
+              "value": "europe-west12"
+            },
+            {
+              "label": "Madrid (europe-southwest1)",
+              "value": "europe-southwest1"
+            },
+            {
+              "label": "Finland (europe-north1)",
+              "value": "europe-north1"
+            },
+            {
+              "label": "Stockholm (europe-north2)",
+              "value": "europe-north2"
+            },
+            {
+              "label": "Warsaw (europe-central2)",
+              "value": "europe-central2"
+            },
+            {
+              "label": "Doha (me-central1)",
+              "value": "me-central1"
+            },
+            {
+              "label": "Dammam (me-central2)",
+              "value": "me-central2"
+            },
+            {
+              "label": "Tel Aviv (me-west1)",
+              "value": "me-west1"
+            },
+            {
+              "label": "Mumbai (asia-south1)",
+              "value": "asia-south1"
+            },
+            {
+              "label": "Delhi (asia-south2)",
+              "value": "asia-south2"
+            },
+            {
+              "label": "Singapore (asia-southeast1)",
+              "value": "asia-southeast1"
+            },
+            {
+              "label": "Jakarta (asia-southeast2)",
+              "value": "asia-southeast2"
+            },
+            {
+              "label": "Taiwan (asia-east1)",
+              "value": "asia-east1"
+            },
+            {
+              "label": "Hong Kong (asia-east2)",
+              "value": "asia-east2"
+            },
+            {
+              "label": "Tokyo (asia-northeast1)",
+              "value": "asia-northeast1"
+            },
+            {
+              "label": "Osaka (asia-northeast2)",
+              "value": "asia-northeast2"
+            },
+            {
+              "label": "Seoul (asia-northeast3)",
+              "value": "asia-northeast3"
+            },
+            {
+              "label": "Sydney (australia-southeast1)",
+              "value": "australia-southeast1"
+            },
+            {
+              "label": "Melbourne (australia-southeast2)",
+              "value": "australia-southeast2"
+            },
+            {
+              "label": "Johannesburg (africa-south1)",
+              "value": "africa-south1"
+            }
+          ]
+        }
+      },
+      "type": "string"
+    },
+    {
+      "name": "SELECTED_DATABASE_INSTANCE",
+      "label": "Realtime Database instance",
+      "description": "The id of the Realtime Database instance that holds the user's data (just the id, not the URL). Leave empty for the project's default instance.",
+      "input": {
+        "text": {
+          "example": "my-instance",
+          "validationRegex": "^(?:[^\\.\\$\\#\\]\\[\\/\\x00-\\x1F\\x7F]+|)$",
+          "validationErrorMessage": "Enter just the instance id, not the database URL."
+        }
+      },
+      "type": "string",
+      "default": ""
+    },
+    {
+      "name": "SELECTED_DATABASE_LOCATION",
+      "label": "Realtime Database location",
+      "description": "Where the Realtime Database instance is located.",
+      "input": {
+        "select": {
+          "options": [
+            {
+              "label": "United States",
+              "value": "us-central1"
+            },
+            {
+              "label": "Belgium",
+              "value": "europe-west1"
+            },
+            {
+              "label": "Singapore",
+              "value": "asia-southeast1"
+            }
+          ]
+        }
+      },
+      "type": "string",
+      "default": "us-central1"
+    },
+    {
+      "name": "RTDB_PATHS",
+      "label": "Realtime Database paths",
+      "description": "Paths in the Realtime Database that hold the user's data, separated by commas. Use {UID} for the user's id: users/{UID},scores/{UID}. Leave empty if you don't use the Realtime Database.",
+      "input": {
+        "text": {
+          "example": "users/{UID},scores/{UID}"
+        }
+      },
+      "type": "string",
+      "default": ""
+    },
+    {
+      "name": "STORAGE_PATHS",
+      "label": "Cloud Storage paths",
+      "description": "Files or folders in Cloud Storage that hold the user's data, separated by commas, each starting with its bucket. Use {UID} for the user's id and {DEFAULT} for the default bucket: {DEFAULT}/avatars/{UID}.png,{DEFAULT}/uploads/{UID}. Leave empty if you don't use Cloud Storage.",
+      "input": {
+        "text": {
+          "example": "{DEFAULT}/uploads/{UID},my-app-logs/{UID}-logs.txt"
+        }
+      },
+      "type": "string",
+      "default": ""
+    },
+    {
+      "name": "INCLUDE_AUTH_RECORD",
+      "label": "Include the Authentication record",
+      "description": "Adds the user's Authentication record (email, providers, sign-in times, custom claims) as auth.json. The password hash and salt are never exported.",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "name": "OUTPUT_BUCKET",
+      "label": "Output bucket",
+      "description": "The Cloud Storage bucket the exports are written to.",
+      "input": {
+        "resource": {
+          "type": "storage.googleapis.com/Bucket"
+        }
+      },
+      "type": "string",
+      "default": "{{ params.STORAGE_BUCKET }}"
+    },
+    {
+      "name": "OUTPUT_PREFIX",
+      "label": "Output folder",
+      "description": "The folder of the output bucket that holds the exports: <folder>/<user id>/<export id>. Expired exports are deleted from it, and nothing outside it.",
+      "input": {
+        "text": {
+          "validationRegex": "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$",
+          "validationErrorMessage": "Letters, digits, _ and -, folders separated by /."
+        }
+      },
+      "type": "string",
+      "default": "user-exports"
+    },
+    {
+      "name": "ZIP",
+      "label": "One zip file",
+      "description": "Writes each export as one .zip file. Turn off to write a folder of files instead.",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "name": "EXPORTS_COLLECTION",
+      "label": "Exports collection",
+      "description": "The Firestore collection of the export status documents. An admin starts an export by creating a document here with just a uid field. Your security rules must not let clients create documents in it.",
+      "input": {
+        "text": {
+          "validationRegex": "^[^/]+(/[^/]+/[^/]+)*$",
+          "validationErrorMessage": "A collection path (odd number of segments)."
+        }
+      },
+      "type": "string",
+      "default": "user_exports"
+    },
+    {
+      "name": "RETENTION_DAYS",
+      "label": "Days an export is kept",
+      "description": "Exports are deleted this many days after they finish.",
+      "type": "int",
+      "default": 7
+    },
+    {
+      "name": "MIN_INTERVAL_HOURS",
+      "label": "Hours between a user's exports",
+      "description": "A user can ask for a new export this many hours after their last one started. Admin requests are not limited.",
+      "type": "int",
+      "default": 24
+    },
+    {
+      "name": "ENFORCE_APP_CHECK",
+      "label": "Require App Check",
+      "description": "Refuses requests to requestExport that carry no valid App Check token.",
+      "type": "boolean",
+      "default": false
+    }
+  ],
+  "roles": [
+    "roles/datastore.user",
+    "roles/firebasedatabase.viewer",
+    "roles/storage.objectAdmin",
+    "roles/firebaseauth.viewer",
+    "roles/cloudtasks.enqueuer",
+    "roles/eventarc.eventReceiver",
+    "roles/run.invoker"
+  ],
+  "apis": [
+    {
+      "api": "firestore.googleapis.com",
+      "reason": "Reads the user's documents and keeps the export status documents."
+    },
+    {
+      "api": "storage.googleapis.com",
+      "reason": "Reads the user's files and writes the exports."
+    },
+    {
+      "api": "identitytoolkit.googleapis.com",
+      "reason": "Reads the user's Authentication record."
+    },
+    {
+      "api": "cloudtasks.googleapis.com",
+      "reason": "Runs each export as a task. Needed for task queue functions"
+    },
+    {
+      "api": "cloudscheduler.googleapis.com",
+      "reason": "Needed for scheduled functions."
+    }
+  ],
+  "lifecycleHooks": []
+}
