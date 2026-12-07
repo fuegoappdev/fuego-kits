@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-06",
+  "updatedAt": "2026-12-07",
   "publishers": {
     "firebase": {
       "name": "Firebase",
@@ -213,7 +213,8 @@
       "status": "preview",
       "categories": ["search"],
       "icon": "IconSearch",
-      "replaces": ["typesense/firestore-typesense-search"]
+      "replaces": ["typesense/firestore-typesense-search"],
+      "versions": ["4.0.0-rc.1", "4.0.0-rc.0"]
     }
   ]
 }
