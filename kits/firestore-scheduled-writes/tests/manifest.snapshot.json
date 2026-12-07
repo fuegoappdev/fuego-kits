@@ -1,0 +1,287 @@
+{
+  "functions": [
+    {
+      "name": "deliverWrites",
+      "trigger": "scheduled",
+      "schedule": "{{ params.SCHEDULE }}"
+    }
+  ],
+  "params": [
+    {
+      "name": "QUEUE_COLLECTION",
+      "label": "Queue collection",
+      "description": "The collection where scheduled writes are queued. Lock it with security rules: whoever can write to it can write to every allowed target.",
+      "type": "string",
+      "default": "scheduled_writes"
+    },
+    {
+      "name": "DATABASE",
+      "label": "Firestore database",
+      "description": "The id of the Firestore database that holds the queue and the targets.",
+      "type": "string",
+      "default": "(default)"
+    },
+    {
+      "name": "DATABASE_REGION",
+      "label": "Firestore database location",
+      "description": "Where the Firestore database is located (see the Firestore page of the Google Cloud console). The function deploys to the Cloud Run region of this location.",
+      "input": {
+        "select": {
+          "options": [
+            {
+              "label": "Multi-region (Europe - Belgium and Netherlands)",
+              "value": "eur3"
+            },
+            {
+              "label": "Multi-region (United States)",
+              "value": "nam5"
+            },
+            {
+              "label": "Multi-region (Iowa, North Virginia, and Oklahoma)",
+              "value": "nam7"
+            },
+            {
+              "label": "Iowa (us-central1)",
+              "value": "us-central1"
+            },
+            {
+              "label": "Oregon (us-west1)",
+              "value": "us-west1"
+            },
+            {
+              "label": "Los Angeles (us-west2)",
+              "value": "us-west2"
+            },
+            {
+              "label": "Salt Lake City (us-west3)",
+              "value": "us-west3"
+            },
+            {
+              "label": "Las Vegas (us-west4)",
+              "value": "us-west4"
+            },
+            {
+              "label": "South Carolina (us-east1)",
+              "value": "us-east1"
+            },
+            {
+              "label": "Northern Virginia (us-east4)",
+              "value": "us-east4"
+            },
+            {
+              "label": "Columbus (us-east5)",
+              "value": "us-east5"
+            },
+            {
+              "label": "Dallas (us-south1)",
+              "value": "us-south1"
+            },
+            {
+              "label": "Montreal (northamerica-northeast1)",
+              "value": "northamerica-northeast1"
+            },
+            {
+              "label": "Toronto (northamerica-northeast2)",
+              "value": "northamerica-northeast2"
+            },
+            {
+              "label": "Queretaro (northamerica-south1)",
+              "value": "northamerica-south1"
+            },
+            {
+              "label": "Sao Paulo (southamerica-east1)",
+              "value": "southamerica-east1"
+            },
+            {
+              "label": "Santiago (southamerica-west1)",
+              "value": "southamerica-west1"
+            },
+            {
+              "label": "Belgium (europe-west1)",
+              "value": "europe-west1"
+            },
+            {
+              "label": "London (europe-west2)",
+              "value": "europe-west2"
+            },
+            {
+              "label": "Frankfurt (europe-west3)",
+              "value": "europe-west3"
+            },
+            {
+              "label": "Netherlands (europe-west4)",
+              "value": "europe-west4"
+            },
+            {
+              "label": "Zurich (europe-west6)",
+              "value": "europe-west6"
+            },
+            {
+              "label": "Milan (europe-west8)",
+              "value": "europe-west8"
+            },
+            {
+              "label": "Paris (europe-west9)",
+              "value": "europe-west9"
+            },
+            {
+              "label": "Berlin (europe-west10)",
+              "value": "europe-west10"
+            },
+            {
+              "label": "Turin (europe-west12)",
+              "value": "europe-west12"
+            },
+            {
+              "label": "Madrid (europe-southwest1)",
+              "value": "europe-southwest1"
+            },
+            {
+              "label": "Finland (europe-north1)",
+              "value": "europe-north1"
+            },
+            {
+              "label": "Stockholm (europe-north2)",
+              "value": "europe-north2"
+            },
+            {
+              "label": "Warsaw (europe-central2)",
+              "value": "europe-central2"
+            },
+            {
+              "label": "Doha (me-central1)",
+              "value": "me-central1"
+            },
+            {
+              "label": "Dammam (me-central2)",
+              "value": "me-central2"
+            },
+            {
+              "label": "Tel Aviv (me-west1)",
+              "value": "me-west1"
+            },
+            {
+              "label": "Mumbai (asia-south1)",
+              "value": "asia-south1"
+            },
+            {
+              "label": "Delhi (asia-south2)",
+              "value": "asia-south2"
+            },
+            {
+              "label": "Singapore (asia-southeast1)",
+              "value": "asia-southeast1"
+            },
+            {
+              "label": "Jakarta (asia-southeast2)",
+              "value": "asia-southeast2"
+            },
+            {
+              "label": "Taiwan (asia-east1)",
+              "value": "asia-east1"
+            },
+            {
+              "label": "Hong Kong (asia-east2)",
+              "value": "asia-east2"
+            },
+            {
+              "label": "Tokyo (asia-northeast1)",
+              "value": "asia-northeast1"
+            },
+            {
+              "label": "Osaka (asia-northeast2)",
+              "value": "asia-northeast2"
+            },
+            {
+              "label": "Seoul (asia-northeast3)",
+              "value": "asia-northeast3"
+            },
+            {
+              "label": "Sydney (australia-southeast1)",
+              "value": "australia-southeast1"
+            },
+            {
+              "label": "Melbourne (australia-southeast2)",
+              "value": "australia-southeast2"
+            },
+            {
+              "label": "Johannesburg (africa-south1)",
+              "value": "africa-south1"
+            }
+          ]
+        }
+      },
+      "type": "string"
+    },
+    {
+      "name": "ALLOWED_TARGET_PREFIXES",
+      "label": "Allowed target paths",
+      "description": "The collections (or document paths) queued writes may go to, matched on whole path segments: `posts` allows `posts/abc`, not `posts-private/abc`. `*` allows every path but the queue itself. Required.",
+      "type": "list"
+    },
+    {
+      "name": "SCHEDULE",
+      "label": "Schedule",
+      "description": "How often due writes are delivered, as a Cloud Scheduler schedule (`every 1 minutes`, `every 5 minutes`, or a cron expression).",
+      "type": "string",
+      "default": "every 1 minutes"
+    },
+    {
+      "name": "BATCH_SIZE",
+      "label": "Batch size",
+      "description": "How many due writes are read per query. A run reads batch after batch for up to 45 seconds.",
+      "type": "int",
+      "default": 100
+    },
+    {
+      "name": "AFTER_DELIVERY",
+      "label": "After delivery",
+      "description": "Keep a delivered queue document (marked `delivered`) or delete it. Expired and failed ones are always kept.",
+      "input": {
+        "select": {
+          "options": [
+            {
+              "label": "Keep it, marked delivered",
+              "value": "keep"
+            },
+            {
+              "label": "Delete it",
+              "value": "delete"
+            }
+          ]
+        }
+      },
+      "type": "string",
+      "default": "keep"
+    },
+    {
+      "name": "DELIVERED_AT_FIELD",
+      "label": "Delivery time field",
+      "description": "A field set on the target document to the server time of the delivery (`publishedAt`). Empty: none.",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "name": "LEASE_SECONDS",
+      "label": "Lease (seconds)",
+      "description": "How long a run holds a queue document it claimed. A run that fails leaves the document to the next run once the lease is over.",
+      "type": "int",
+      "default": 120
+    }
+  ],
+  "roles": [
+    "roles/datastore.user",
+    "roles/run.invoker"
+  ],
+  "apis": [
+    {
+      "api": "firestore.googleapis.com",
+      "reason": "Reads the queue and writes the scheduled documents."
+    },
+    {
+      "api": "cloudscheduler.googleapis.com",
+      "reason": "Needed for scheduled functions."
+    }
+  ],
+  "lifecycleHooks": []
+}
