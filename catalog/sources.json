@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-06",
+  "updatedAt": "2026-12-07",
   "publishers": {
     "firebase": {
       "name": "Firebase",
@@ -9,6 +9,16 @@
     "fuego": {
       "name": "Fuego",
       "url": "https://fuegoapp.dev",
+      "verified": true
+    },
+    "revenuecat": {
+      "name": "RevenueCat",
+      "url": "https://www.revenuecat.com",
+      "verified": true
+    },
+    "typesense": {
+      "name": "Typesense",
+      "url": "https://typesense.org",
       "verified": true
     }
   },
@@ -180,6 +190,31 @@
       "icon": "IconMicrophone",
       "replaces": ["firebase/speech-to-text", "googlecloud/speech-to-text"],
       "versions": ["0.0.2-rc.2", "0.0.2-rc.1"]
+    },
+    {
+      "id": "firestore-revenuecat-purchases",
+      "name": "RevenueCat Purchases",
+      "summary": "Keep in-app purchases and subscriptions from RevenueCat in sync with Cloud Firestore, and optionally write the active entitlements to Firebase Authentication custom claims.",
+      "publisher": "revenuecat",
+      "package": "@revenuecat/firestore-revenuecat-purchases",
+      "version": "1.0.0",
+      "status": "available",
+      "categories": ["payments"],
+      "icon": "IconCreditCard",
+      "replaces": ["revenuecat/firestore-revenuecat-purchases"]
+    },
+    {
+      "id": "typesense-firestore-search",
+      "name": "Search Firestore with Typesense",
+      "summary": "Index Cloud Firestore collections into Typesense for full-text search. It runs on every document write of the database and keeps only the collections you list. Release candidate: it may still change before its final version.",
+      "publisher": "typesense",
+      "package": "typesense-firestore-search",
+      "version": "4.0.0-rc.2",
+      "status": "preview",
+      "categories": ["search"],
+      "icon": "IconSearch",
+      "replaces": ["typesense/firestore-typesense-search"],
+      "versions": ["4.0.0-rc.1", "4.0.0-rc.0"]
     }
   ]
 }
