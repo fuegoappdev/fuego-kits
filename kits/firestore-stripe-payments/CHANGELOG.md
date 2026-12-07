@@ -7,3 +7,5 @@
   data contract, on 2nd gen Cloud Functions and Node.js 22. The version starts
   at the extension's, so the move from the extension reads as a continuation.
   The changes from the extension are listed in README.md.
+- A `./lib` export with the checkout field checks and the document types,
+  which load without the Admin SDK, the Stripe client or the kit's params.
