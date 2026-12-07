@@ -3,7 +3,7 @@
   "generator": {
     "revision": 2
   },
-  "updatedAt": "2026-12-06",
+  "updatedAt": "2026-12-07",
   "publishers": {
     "firebase": {
       "name": "Firebase",
@@ -13,6 +13,16 @@
     "fuego": {
       "name": "Fuego",
       "url": "https://fuegoapp.dev",
+      "verified": true
+    },
+    "revenuecat": {
+      "name": "RevenueCat",
+      "url": "https://www.revenuecat.com",
+      "verified": true
+    },
+    "typesense": {
+      "name": "Typesense",
+      "url": "https://typesense.org",
       "verified": true
     }
   },
@@ -9693,6 +9703,357 @@
       ]
     },
     {
+      "id": "firestore-revenuecat-purchases",
+      "name": "RevenueCat Purchases",
+      "summary": "Keep in-app purchases and subscriptions from RevenueCat in sync with Cloud Firestore, and optionally write the active entitlements to Firebase Authentication custom claims.",
+      "publisher": "revenuecat",
+      "package": "@revenuecat/firestore-revenuecat-purchases",
+      "version": "1.0.0",
+      "status": "available",
+      "integrity": "sha512-z5Apz2i+L1u9snzBDKNHNfr32WD09sulW63pbSSG4a3ghtWJC0+GEbfhgWiC2GwqA+xmWyMUG5SACdWoY2+NUw==",
+      "license": "Apache-2.0",
+      "repository": "https://github.com/RevenueCat/firestore-revenuecat-purchases/tree/HEAD/kit",
+      "homepage": "https://github.com/RevenueCat/firestore-revenuecat-purchases/tree/main/kit#readme",
+      "npmUrl": "https://www.npmjs.com/package/@revenuecat/firestore-revenuecat-purchases/v/1.0.0",
+      "readme": "readme/firestore-revenuecat-purchases.md",
+      "categories": [
+        "payments"
+      ],
+      "icon": "IconCreditCard",
+      "replaces": [
+        "revenuecat/firestore-revenuecat-purchases"
+      ],
+      "node": "24",
+      "firebaseFunctions": "7.4.0",
+      "functions": [
+        {
+          "name": "handler",
+          "trigger": "https"
+        }
+      ],
+      "params": [
+        {
+          "name": "LOCATION",
+          "label": "Cloud Functions location",
+          "description": "Where to deploy the webhook function. You usually want a location close to your Firestore database.",
+          "input": {
+            "select": {
+              "options": [
+                {
+                  "label": "Iowa (us-central1)",
+                  "value": "us-central1"
+                },
+                {
+                  "label": "South Carolina (us-east1)",
+                  "value": "us-east1"
+                },
+                {
+                  "label": "Northern Virginia (us-east4)",
+                  "value": "us-east4"
+                },
+                {
+                  "label": "Los Angeles (us-west2)",
+                  "value": "us-west2"
+                },
+                {
+                  "label": "Salt Lake City (us-west3)",
+                  "value": "us-west3"
+                },
+                {
+                  "label": "Las Vegas (us-west4)",
+                  "value": "us-west4"
+                },
+                {
+                  "label": "Warsaw (europe-central2)",
+                  "value": "europe-central2"
+                },
+                {
+                  "label": "Belgium (europe-west1)",
+                  "value": "europe-west1"
+                },
+                {
+                  "label": "London (europe-west2)",
+                  "value": "europe-west2"
+                },
+                {
+                  "label": "Frankfurt (europe-west3)",
+                  "value": "europe-west3"
+                },
+                {
+                  "label": "Zurich (europe-west6)",
+                  "value": "europe-west6"
+                },
+                {
+                  "label": "Hong Kong (asia-east2)",
+                  "value": "asia-east2"
+                },
+                {
+                  "label": "Tokyo (asia-northeast1)",
+                  "value": "asia-northeast1"
+                },
+                {
+                  "label": "Osaka (asia-northeast2)",
+                  "value": "asia-northeast2"
+                },
+                {
+                  "label": "Seoul (asia-northeast3)",
+                  "value": "asia-northeast3"
+                },
+                {
+                  "label": "Mumbai (asia-south1)",
+                  "value": "asia-south1"
+                },
+                {
+                  "label": "Jakarta (asia-southeast2)",
+                  "value": "asia-southeast2"
+                },
+                {
+                  "label": "Montreal (northamerica-northeast1)",
+                  "value": "northamerica-northeast1"
+                },
+                {
+                  "label": "Sao Paulo (southamerica-east1)",
+                  "value": "southamerica-east1"
+                },
+                {
+                  "label": "Sydney (australia-southeast1)",
+                  "value": "australia-southeast1"
+                }
+              ]
+            }
+          },
+          "type": "string",
+          "default": "us-east1"
+        },
+        {
+          "name": "REVENUECAT_EVENTS_COLLECTION",
+          "label": "RevenueCat webhook events Firestore collection",
+          "description": "Path to the Cloud Firestore collection where RevenueCat events are stored. Leave empty to not store events.",
+          "input": {
+            "text": {
+              "validationRegex": "^$|^[^/]+(/[^/]+/[^/]+)*$",
+              "validationErrorMessage": "Firestore collection paths must be an odd number of segments separated by slashes, e.g. \"path/to/collection\". Leave empty to disable."
+            }
+          },
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "REVENUECAT_CUSTOMERS_COLLECTION",
+          "label": "Customers Firestore collection",
+          "description": "Path to the Cloud Firestore collection where RevenueCat customer details are stored. Can be an existing users collection: RevenueCat data is merged into your documents. Supports the {app_user_id} placeholder, e.g. users/{app_user_id}/purchaser-info. Leave empty to not store customer details.",
+          "input": {
+            "text": {
+              "validationRegex": "^$|^[^/]+(/[^/]+/[^/]+)*$",
+              "validationErrorMessage": "Firestore collection paths must be an odd number of segments separated by slashes, e.g. \"path/to/collection\". Leave empty to disable."
+            }
+          },
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "SET_CUSTOM_CLAIMS",
+          "label": "Set Firebase Auth custom claims with the user's active entitlements?",
+          "description": "If ENABLED, the app_user_id is treated as the Firebase Authentication UID and the user's active entitlements are written to the revenueCatEntitlements custom claim.",
+          "input": {
+            "select": {
+              "options": [
+                {
+                  "value": "ENABLED"
+                },
+                {
+                  "value": "DISABLED"
+                }
+              ]
+            }
+          },
+          "type": "string",
+          "default": "DISABLED"
+        },
+        {
+          "type": "secret",
+          "name": "REVENUECAT_SHARED_SECRET",
+          "label": "RevenueCat Firebase integration shared secret",
+          "description": "Found in the RevenueCat dashboard under Project > Integrations > Firebase."
+        }
+      ],
+      "roles": [
+        "roles/datastore.user",
+        "roles/firebaseauth.admin"
+      ],
+      "apis": [],
+      "lifecycleHooks": [],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "status": "available",
+          "integrity": "sha512-z5Apz2i+L1u9snzBDKNHNfr32WD09sulW63pbSSG4a3ghtWJC0+GEbfhgWiC2GwqA+xmWyMUG5SACdWoY2+NUw==",
+          "publishedAt": "2026-11-12T15:56:39.411Z",
+          "npmUrl": "https://www.npmjs.com/package/@revenuecat/firestore-revenuecat-purchases/v/1.0.0",
+          "node": "24",
+          "firebaseFunctions": "7.4.0",
+          "functions": [
+            {
+              "name": "handler",
+              "trigger": "https"
+            }
+          ],
+          "params": [
+            {
+              "name": "LOCATION",
+              "label": "Cloud Functions location",
+              "description": "Where to deploy the webhook function. You usually want a location close to your Firestore database.",
+              "input": {
+                "select": {
+                  "options": [
+                    {
+                      "label": "Iowa (us-central1)",
+                      "value": "us-central1"
+                    },
+                    {
+                      "label": "South Carolina (us-east1)",
+                      "value": "us-east1"
+                    },
+                    {
+                      "label": "Northern Virginia (us-east4)",
+                      "value": "us-east4"
+                    },
+                    {
+                      "label": "Los Angeles (us-west2)",
+                      "value": "us-west2"
+                    },
+                    {
+                      "label": "Salt Lake City (us-west3)",
+                      "value": "us-west3"
+                    },
+                    {
+                      "label": "Las Vegas (us-west4)",
+                      "value": "us-west4"
+                    },
+                    {
+                      "label": "Warsaw (europe-central2)",
+                      "value": "europe-central2"
+                    },
+                    {
+                      "label": "Belgium (europe-west1)",
+                      "value": "europe-west1"
+                    },
+                    {
+                      "label": "London (europe-west2)",
+                      "value": "europe-west2"
+                    },
+                    {
+                      "label": "Frankfurt (europe-west3)",
+                      "value": "europe-west3"
+                    },
+                    {
+                      "label": "Zurich (europe-west6)",
+                      "value": "europe-west6"
+                    },
+                    {
+                      "label": "Hong Kong (asia-east2)",
+                      "value": "asia-east2"
+                    },
+                    {
+                      "label": "Tokyo (asia-northeast1)",
+                      "value": "asia-northeast1"
+                    },
+                    {
+                      "label": "Osaka (asia-northeast2)",
+                      "value": "asia-northeast2"
+                    },
+                    {
+                      "label": "Seoul (asia-northeast3)",
+                      "value": "asia-northeast3"
+                    },
+                    {
+                      "label": "Mumbai (asia-south1)",
+                      "value": "asia-south1"
+                    },
+                    {
+                      "label": "Jakarta (asia-southeast2)",
+                      "value": "asia-southeast2"
+                    },
+                    {
+                      "label": "Montreal (northamerica-northeast1)",
+                      "value": "northamerica-northeast1"
+                    },
+                    {
+                      "label": "Sao Paulo (southamerica-east1)",
+                      "value": "southamerica-east1"
+                    },
+                    {
+                      "label": "Sydney (australia-southeast1)",
+                      "value": "australia-southeast1"
+                    }
+                  ]
+                }
+              },
+              "type": "string",
+              "default": "us-east1"
+            },
+            {
+              "name": "REVENUECAT_EVENTS_COLLECTION",
+              "label": "RevenueCat webhook events Firestore collection",
+              "description": "Path to the Cloud Firestore collection where RevenueCat events are stored. Leave empty to not store events.",
+              "input": {
+                "text": {
+                  "validationRegex": "^$|^[^/]+(/[^/]+/[^/]+)*$",
+                  "validationErrorMessage": "Firestore collection paths must be an odd number of segments separated by slashes, e.g. \"path/to/collection\". Leave empty to disable."
+                }
+              },
+              "type": "string",
+              "default": ""
+            },
+            {
+              "name": "REVENUECAT_CUSTOMERS_COLLECTION",
+              "label": "Customers Firestore collection",
+              "description": "Path to the Cloud Firestore collection where RevenueCat customer details are stored. Can be an existing users collection: RevenueCat data is merged into your documents. Supports the {app_user_id} placeholder, e.g. users/{app_user_id}/purchaser-info. Leave empty to not store customer details.",
+              "input": {
+                "text": {
+                  "validationRegex": "^$|^[^/]+(/[^/]+/[^/]+)*$",
+                  "validationErrorMessage": "Firestore collection paths must be an odd number of segments separated by slashes, e.g. \"path/to/collection\". Leave empty to disable."
+                }
+              },
+              "type": "string",
+              "default": ""
+            },
+            {
+              "name": "SET_CUSTOM_CLAIMS",
+              "label": "Set Firebase Auth custom claims with the user's active entitlements?",
+              "description": "If ENABLED, the app_user_id is treated as the Firebase Authentication UID and the user's active entitlements are written to the revenueCatEntitlements custom claim.",
+              "input": {
+                "select": {
+                  "options": [
+                    {
+                      "value": "ENABLED"
+                    },
+                    {
+                      "value": "DISABLED"
+                    }
+                  ]
+                }
+              },
+              "type": "string",
+              "default": "DISABLED"
+            },
+            {
+              "type": "secret",
+              "name": "REVENUECAT_SHARED_SECRET",
+              "label": "RevenueCat Firebase integration shared secret",
+              "description": "Found in the RevenueCat dashboard under Project > Integrations > Firebase."
+            }
+          ],
+          "roles": [
+            "roles/datastore.user",
+            "roles/firebaseauth.admin"
+          ],
+          "apis": [],
+          "lifecycleHooks": []
+        }
+      ]
+    },
+    {
       "id": "firestore-send-email",
       "name": "Trigger Email from Firestore",
       "summary": "Send emails from the documents written to a Firestore collection. Release candidate of the official kit: it may still change before its final version.",
@@ -14960,6 +15321,2002 @@
               "reason": "Needed to use Cloud Storage."
             }
           ],
+          "lifecycleHooks": []
+        }
+      ]
+    },
+    {
+      "id": "typesense-firestore-search",
+      "name": "Search Firestore with Typesense",
+      "summary": "Index Cloud Firestore collections into Typesense for full-text search. It runs on every document write of the database and keeps only the collections you list. Release candidate: it may still change before its final version.",
+      "publisher": "typesense",
+      "package": "typesense-firestore-search",
+      "version": "4.0.0-rc.2",
+      "status": "preview",
+      "integrity": "sha512-PdHcnz8Ktk/XuYVP4XMNQfIXXnwVjOWOiZILHhl/vXthd4wS1BGm6K8feuxsy6O+c2+19PlJjsC+co4Vhd2grQ==",
+      "license": "Apache-2.0",
+      "repository": "https://github.com/typesense/firestore-typesense-search",
+      "npmUrl": "https://www.npmjs.com/package/typesense-firestore-search/v/4.0.0-rc.2",
+      "readme": "readme/typesense-firestore-search.md",
+      "categories": [
+        "search"
+      ],
+      "icon": "IconSearch",
+      "replaces": [
+        "typesense/firestore-typesense-search"
+      ],
+      "node": ">=22",
+      "firebaseFunctions": "7.4.0",
+      "functions": [
+        {
+          "name": "backfill",
+          "trigger": "firestore",
+          "eventType": "google.cloud.firestore.document.v1.written",
+          "resource": "typesense_sync/backfill"
+        },
+        {
+          "name": "indexOnWrite",
+          "trigger": "firestore",
+          "eventType": "google.cloud.firestore.document.v1.written",
+          "resource": "{path=**}/{documentID}"
+        }
+      ],
+      "params": [
+        {
+          "name": "LOCATION",
+          "label": "Cloud Functions location",
+          "description": "Where do you want to deploy the functions? For optimal performance, select a location close to your Firestore database region.",
+          "input": {
+            "select": {
+              "options": [
+                {
+                  "label": "us-central1 (Iowa)",
+                  "value": "us-central1"
+                },
+                {
+                  "label": "us-east1 (South Carolina)",
+                  "value": "us-east1"
+                },
+                {
+                  "label": "us-east4 (Northern Virginia)",
+                  "value": "us-east4"
+                },
+                {
+                  "label": "us-east5 (Columbus)",
+                  "value": "us-east5"
+                },
+                {
+                  "label": "us-south1 (Dallas)",
+                  "value": "us-south1"
+                },
+                {
+                  "label": "us-west1 (Oregon)",
+                  "value": "us-west1"
+                },
+                {
+                  "label": "us-west2 (Los Angeles)",
+                  "value": "us-west2"
+                },
+                {
+                  "label": "us-west3 (Salt Lake City)",
+                  "value": "us-west3"
+                },
+                {
+                  "label": "us-west4 (Las Vegas)",
+                  "value": "us-west4"
+                },
+                {
+                  "label": "northamerica-northeast1 (Montreal)",
+                  "value": "northamerica-northeast1"
+                },
+                {
+                  "label": "northamerica-northeast2 (Toronto)",
+                  "value": "northamerica-northeast2"
+                },
+                {
+                  "label": "southamerica-east1 (Sao Paulo)",
+                  "value": "southamerica-east1"
+                },
+                {
+                  "label": "southamerica-west1 (Santiago)",
+                  "value": "southamerica-west1"
+                },
+                {
+                  "label": "europe-north1 (Finland)",
+                  "value": "europe-north1"
+                },
+                {
+                  "label": "europe-west1 (Belgium)",
+                  "value": "europe-west1"
+                },
+                {
+                  "label": "europe-west2 (London)",
+                  "value": "europe-west2"
+                },
+                {
+                  "label": "europe-west3 (Frankfurt)",
+                  "value": "europe-west3"
+                },
+                {
+                  "label": "europe-west4 (Netherlands)",
+                  "value": "europe-west4"
+                },
+                {
+                  "label": "europe-west6 (Zurich)",
+                  "value": "europe-west6"
+                },
+                {
+                  "label": "europe-west8 (Milan)",
+                  "value": "europe-west8"
+                },
+                {
+                  "label": "europe-west9 (Paris)",
+                  "value": "europe-west9"
+                },
+                {
+                  "label": "europe-west10 (Berlin)",
+                  "value": "europe-west10"
+                },
+                {
+                  "label": "europe-west12 (Turin)",
+                  "value": "europe-west12"
+                },
+                {
+                  "label": "europe-central2 (Warsaw)",
+                  "value": "europe-central2"
+                },
+                {
+                  "label": "europe-southwest1 (Madrid)",
+                  "value": "europe-southwest1"
+                },
+                {
+                  "label": "me-central1 (Doha)",
+                  "value": "me-central1"
+                },
+                {
+                  "label": "me-central2 (Dammam)",
+                  "value": "me-central2"
+                },
+                {
+                  "label": "me-west1 (Tel Aviv)",
+                  "value": "me-west1"
+                },
+                {
+                  "label": "asia-east1 (Taiwan)",
+                  "value": "asia-east1"
+                },
+                {
+                  "label": "asia-east2 (Hong Kong)",
+                  "value": "asia-east2"
+                },
+                {
+                  "label": "asia-northeast1 (Tokyo)",
+                  "value": "asia-northeast1"
+                },
+                {
+                  "label": "asia-northeast2 (Osaka)",
+                  "value": "asia-northeast2"
+                },
+                {
+                  "label": "asia-northeast3 (Seoul)",
+                  "value": "asia-northeast3"
+                },
+                {
+                  "label": "asia-south1 (Mumbai)",
+                  "value": "asia-south1"
+                },
+                {
+                  "label": "asia-south2 (Delhi)",
+                  "value": "asia-south2"
+                },
+                {
+                  "label": "asia-southeast1 (Singapore)",
+                  "value": "asia-southeast1"
+                },
+                {
+                  "label": "asia-southeast2 (Jakarta)",
+                  "value": "asia-southeast2"
+                },
+                {
+                  "label": "australia-southeast1 (Sydney)",
+                  "value": "australia-southeast1"
+                },
+                {
+                  "label": "australia-southeast2 (Melbourne)",
+                  "value": "australia-southeast2"
+                }
+              ]
+            }
+          },
+          "type": "string",
+          "default": "us-central1"
+        },
+        {
+          "name": "FIRESTORE_DATABASE_REGION",
+          "label": "Firestore Database region",
+          "description": "The region where your Firestore database is located.",
+          "input": {
+            "select": {
+              "options": [
+                {
+                  "label": "nam5 (US multi-region)",
+                  "value": "nam5"
+                },
+                {
+                  "label": "eur3 (Europe multi-region)",
+                  "value": "eur3"
+                },
+                {
+                  "label": "us-central1 (Iowa)",
+                  "value": "us-central1"
+                },
+                {
+                  "label": "us-west1 (Oregon)",
+                  "value": "us-west1"
+                },
+                {
+                  "label": "us-west2 (Los Angeles)",
+                  "value": "us-west2"
+                },
+                {
+                  "label": "us-west3 (Salt Lake City)",
+                  "value": "us-west3"
+                },
+                {
+                  "label": "us-west4 (Las Vegas)",
+                  "value": "us-west4"
+                },
+                {
+                  "label": "us-east1 (South Carolina)",
+                  "value": "us-east1"
+                },
+                {
+                  "label": "us-east4 (Northern Virginia)",
+                  "value": "us-east4"
+                },
+                {
+                  "label": "us-east5 (Columbus)",
+                  "value": "us-east5"
+                },
+                {
+                  "label": "us-south1 (Dallas)",
+                  "value": "us-south1"
+                },
+                {
+                  "label": "northamerica-northeast1 (Montreal)",
+                  "value": "northamerica-northeast1"
+                },
+                {
+                  "label": "northamerica-northeast2 (Toronto)",
+                  "value": "northamerica-northeast2"
+                },
+                {
+                  "label": "northamerica-south1 (Queretaro)",
+                  "value": "northamerica-south1"
+                },
+                {
+                  "label": "southamerica-east1 (São Paulo)",
+                  "value": "southamerica-east1"
+                },
+                {
+                  "label": "southamerica-west1 (Santiago)",
+                  "value": "southamerica-west1"
+                },
+                {
+                  "label": "europe-west1 (Belgium)",
+                  "value": "europe-west1"
+                },
+                {
+                  "label": "europe-west2 (London)",
+                  "value": "europe-west2"
+                },
+                {
+                  "label": "europe-west3 (Frankfurt)",
+                  "value": "europe-west3"
+                },
+                {
+                  "label": "europe-west4 (Netherlands)",
+                  "value": "europe-west4"
+                },
+                {
+                  "label": "europe-west6 (Zürich)",
+                  "value": "europe-west6"
+                },
+                {
+                  "label": "europe-west8 (Milan)",
+                  "value": "europe-west8"
+                },
+                {
+                  "label": "europe-west9 (Paris)",
+                  "value": "europe-west9"
+                },
+                {
+                  "label": "europe-west10 (Berlin)",
+                  "value": "europe-west10"
+                },
+                {
+                  "label": "europe-west12 (Turin)",
+                  "value": "europe-west12"
+                },
+                {
+                  "label": "europe-central2 (Warsaw)",
+                  "value": "europe-central2"
+                },
+                {
+                  "label": "europe-north1 (Finland)",
+                  "value": "europe-north1"
+                },
+                {
+                  "label": "europe-north2 (Stockholm)",
+                  "value": "europe-north2"
+                },
+                {
+                  "label": "europe-southwest1 (Madrid)",
+                  "value": "europe-southwest1"
+                },
+                {
+                  "label": "me-central1 (Doha)",
+                  "value": "me-central1"
+                },
+                {
+                  "label": "me-central2 (Dammam)",
+                  "value": "me-central2"
+                },
+                {
+                  "label": "me-west1 (Tel Aviv)",
+                  "value": "me-west1"
+                },
+                {
+                  "label": "asia-east1 (Taiwan)",
+                  "value": "asia-east1"
+                },
+                {
+                  "label": "asia-east2 (Hong Kong)",
+                  "value": "asia-east2"
+                },
+                {
+                  "label": "asia-northeast1 (Tokyo)",
+                  "value": "asia-northeast1"
+                },
+                {
+                  "label": "asia-northeast2 (Osaka)",
+                  "value": "asia-northeast2"
+                },
+                {
+                  "label": "asia-northeast3 (Seoul)",
+                  "value": "asia-northeast3"
+                },
+                {
+                  "label": "asia-south1 (Mumbai)",
+                  "value": "asia-south1"
+                },
+                {
+                  "label": "asia-south2 (Delhi)",
+                  "value": "asia-south2"
+                },
+                {
+                  "label": "asia-southeast1 (Singapore)",
+                  "value": "asia-southeast1"
+                },
+                {
+                  "label": "asia-southeast2 (Jakarta)",
+                  "value": "asia-southeast2"
+                },
+                {
+                  "label": "australia-southeast1 (Sydney)",
+                  "value": "australia-southeast1"
+                },
+                {
+                  "label": "australia-southeast2 (Melbourne)",
+                  "value": "australia-southeast2"
+                },
+                {
+                  "label": "africa-south1 (Johannesburg)",
+                  "value": "africa-south1"
+                }
+              ]
+            }
+          },
+          "type": "string",
+          "default": "nam5"
+        },
+        {
+          "name": "DATABASE",
+          "label": "Firestore Database",
+          "description": "The Firestore database to use. Use \"(default)\" for the default database.",
+          "input": {
+            "text": {
+              "example": "(default)"
+            }
+          },
+          "type": "string",
+          "default": "(default)"
+        },
+        {
+          "name": "FIRESTORE_COLLECTION_PATHS",
+          "label": "Firestore Collection Paths",
+          "description": "Comma-separated list of Firestore collection paths to index into Typesense. Supports both regular collections and subcollections with path parameters (e.g., \"users/{userId}/books\").",
+          "input": {
+            "text": {
+              "example": "users,products,users/{userId}/books,stores/{storeId}/products",
+              "validationRegex": "^[^,]+(?:,[^,]+)*$",
+              "nonEmpty": true,
+              "validationErrorMessage": "Collection paths must be comma-separated without spaces."
+            }
+          },
+          "type": "string"
+        },
+        {
+          "name": "TYPESENSE_COLLECTION_NAMES",
+          "label": "Typesense Collection Names",
+          "description": "Comma-separated list of Typesense collection names corresponding to the Firestore collection paths. The order must match the FIRESTORE_COLLECTION_PATHS parameter.",
+          "input": {
+            "text": {
+              "example": "users,products,user_books,store_products",
+              "validationRegex": "^[^,]+(?:,[^,]+)*$",
+              "nonEmpty": true,
+              "validationErrorMessage": "Collection names must be comma-separated without spaces."
+            }
+          },
+          "type": "string"
+        },
+        {
+          "name": "FIRESTORE_COLLECTION_FIELDS_LIST",
+          "label": "Firestore Collection Fields List",
+          "description": "Pipe-separated list of comma-separated field lists for each collection. Each field list corresponds to a collection in FIRESTORE_COLLECTION_PATHS. Leave empty or use \"||\" to skip fields for a collection.",
+          "input": {
+            "text": {
+              "example": "name,email,profile|title,description,price||name,email|title,description"
+            }
+          },
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "FLATTEN_NESTED_DOCUMENTS_LIST",
+          "label": "Flatten Nested Documents List",
+          "description": "Comma-separated list of boolean values indicating whether to flatten nested documents for each collection. Each value corresponds to a collection in FIRESTORE_COLLECTION_PATHS.",
+          "input": {
+            "text": {
+              "example": "false,true,false,true",
+              "validationRegex": "^$|^(true|false)(,(true|false))*$",
+              "validationErrorMessage": "Flatten Nested Documents List must be empty or a comma-separated list of true/false values."
+            }
+          },
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "TYPESENSE_HOSTS",
+          "label": "Typesense Hosts",
+          "description": "A comma-separated list of Typesense Hosts. For single node clusters, a single hostname is sufficient. For multi-node Highly Available or SDN Clusters, please be sure to mention all hostnames.",
+          "input": {
+            "text": {
+              "example": "xyz.a1.typesense.net,xyz-1.a1.typesense.net,xyz-2.a1.typesense.net,xyz-3.a1.typesense.net",
+              "nonEmpty": true
+            }
+          },
+          "type": "string"
+        },
+        {
+          "type": "secret",
+          "name": "TYPESENSE_API_KEY",
+          "label": "Typesense API Key",
+          "description": "An Typesense API key with admin permissions. Click on \"Generate API Key\" in cluster dashboard in Typesense Cloud"
+        },
+        {
+          "name": "LOG_TYPESENSE_INSERTS",
+          "label": "Log Typesense Inserts for Debugging",
+          "description": "Should data inserted into Typesense be logged in Cloud Logging? This can be useful for debugging, but should not be enabled in production.",
+          "input": {
+            "select": {
+              "options": [
+                {
+                  "label": "No",
+                  "value": "false"
+                },
+                {
+                  "label": "Yes",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "type": "string",
+          "default": "false"
+        }
+      ],
+      "roles": [
+        "roles/datastore.user",
+        "roles/eventarc.eventReceiver",
+        "roles/run.invoker"
+      ],
+      "apis": [],
+      "lifecycleHooks": [],
+      "versions": [
+        {
+          "version": "4.0.0-rc.2",
+          "status": "preview",
+          "integrity": "sha512-PdHcnz8Ktk/XuYVP4XMNQfIXXnwVjOWOiZILHhl/vXthd4wS1BGm6K8feuxsy6O+c2+19PlJjsC+co4Vhd2grQ==",
+          "publishedAt": "2026-10-20T07:43:49.934Z",
+          "npmUrl": "https://www.npmjs.com/package/typesense-firestore-search/v/4.0.0-rc.2",
+          "node": ">=22",
+          "firebaseFunctions": "7.4.0",
+          "functions": [
+            {
+              "name": "backfill",
+              "trigger": "firestore",
+              "eventType": "google.cloud.firestore.document.v1.written",
+              "resource": "typesense_sync/backfill"
+            },
+            {
+              "name": "indexOnWrite",
+              "trigger": "firestore",
+              "eventType": "google.cloud.firestore.document.v1.written",
+              "resource": "{path=**}/{documentID}"
+            }
+          ],
+          "params": [
+            {
+              "name": "LOCATION",
+              "label": "Cloud Functions location",
+              "description": "Where do you want to deploy the functions? For optimal performance, select a location close to your Firestore database region.",
+              "input": {
+                "select": {
+                  "options": [
+                    {
+                      "label": "us-central1 (Iowa)",
+                      "value": "us-central1"
+                    },
+                    {
+                      "label": "us-east1 (South Carolina)",
+                      "value": "us-east1"
+                    },
+                    {
+                      "label": "us-east4 (Northern Virginia)",
+                      "value": "us-east4"
+                    },
+                    {
+                      "label": "us-east5 (Columbus)",
+                      "value": "us-east5"
+                    },
+                    {
+                      "label": "us-south1 (Dallas)",
+                      "value": "us-south1"
+                    },
+                    {
+                      "label": "us-west1 (Oregon)",
+                      "value": "us-west1"
+                    },
+                    {
+                      "label": "us-west2 (Los Angeles)",
+                      "value": "us-west2"
+                    },
+                    {
+                      "label": "us-west3 (Salt Lake City)",
+                      "value": "us-west3"
+                    },
+                    {
+                      "label": "us-west4 (Las Vegas)",
+                      "value": "us-west4"
+                    },
+                    {
+                      "label": "northamerica-northeast1 (Montreal)",
+                      "value": "northamerica-northeast1"
+                    },
+                    {
+                      "label": "northamerica-northeast2 (Toronto)",
+                      "value": "northamerica-northeast2"
+                    },
+                    {
+                      "label": "southamerica-east1 (Sao Paulo)",
+                      "value": "southamerica-east1"
+                    },
+                    {
+                      "label": "southamerica-west1 (Santiago)",
+                      "value": "southamerica-west1"
+                    },
+                    {
+                      "label": "europe-north1 (Finland)",
+                      "value": "europe-north1"
+                    },
+                    {
+                      "label": "europe-west1 (Belgium)",
+                      "value": "europe-west1"
+                    },
+                    {
+                      "label": "europe-west2 (London)",
+                      "value": "europe-west2"
+                    },
+                    {
+                      "label": "europe-west3 (Frankfurt)",
+                      "value": "europe-west3"
+                    },
+                    {
+                      "label": "europe-west4 (Netherlands)",
+                      "value": "europe-west4"
+                    },
+                    {
+                      "label": "europe-west6 (Zurich)",
+                      "value": "europe-west6"
+                    },
+                    {
+                      "label": "europe-west8 (Milan)",
+                      "value": "europe-west8"
+                    },
+                    {
+                      "label": "europe-west9 (Paris)",
+                      "value": "europe-west9"
+                    },
+                    {
+                      "label": "europe-west10 (Berlin)",
+                      "value": "europe-west10"
+                    },
+                    {
+                      "label": "europe-west12 (Turin)",
+                      "value": "europe-west12"
+                    },
+                    {
+                      "label": "europe-central2 (Warsaw)",
+                      "value": "europe-central2"
+                    },
+                    {
+                      "label": "europe-southwest1 (Madrid)",
+                      "value": "europe-southwest1"
+                    },
+                    {
+                      "label": "me-central1 (Doha)",
+                      "value": "me-central1"
+                    },
+                    {
+                      "label": "me-central2 (Dammam)",
+                      "value": "me-central2"
+                    },
+                    {
+                      "label": "me-west1 (Tel Aviv)",
+                      "value": "me-west1"
+                    },
+                    {
+                      "label": "asia-east1 (Taiwan)",
+                      "value": "asia-east1"
+                    },
+                    {
+                      "label": "asia-east2 (Hong Kong)",
+                      "value": "asia-east2"
+                    },
+                    {
+                      "label": "asia-northeast1 (Tokyo)",
+                      "value": "asia-northeast1"
+                    },
+                    {
+                      "label": "asia-northeast2 (Osaka)",
+                      "value": "asia-northeast2"
+                    },
+                    {
+                      "label": "asia-northeast3 (Seoul)",
+                      "value": "asia-northeast3"
+                    },
+                    {
+                      "label": "asia-south1 (Mumbai)",
+                      "value": "asia-south1"
+                    },
+                    {
+                      "label": "asia-south2 (Delhi)",
+                      "value": "asia-south2"
+                    },
+                    {
+                      "label": "asia-southeast1 (Singapore)",
+                      "value": "asia-southeast1"
+                    },
+                    {
+                      "label": "asia-southeast2 (Jakarta)",
+                      "value": "asia-southeast2"
+                    },
+                    {
+                      "label": "australia-southeast1 (Sydney)",
+                      "value": "australia-southeast1"
+                    },
+                    {
+                      "label": "australia-southeast2 (Melbourne)",
+                      "value": "australia-southeast2"
+                    }
+                  ]
+                }
+              },
+              "type": "string",
+              "default": "us-central1"
+            },
+            {
+              "name": "FIRESTORE_DATABASE_REGION",
+              "label": "Firestore Database region",
+              "description": "The region where your Firestore database is located.",
+              "input": {
+                "select": {
+                  "options": [
+                    {
+                      "label": "nam5 (US multi-region)",
+                      "value": "nam5"
+                    },
+                    {
+                      "label": "eur3 (Europe multi-region)",
+                      "value": "eur3"
+                    },
+                    {
+                      "label": "us-central1 (Iowa)",
+                      "value": "us-central1"
+                    },
+                    {
+                      "label": "us-west1 (Oregon)",
+                      "value": "us-west1"
+                    },
+                    {
+                      "label": "us-west2 (Los Angeles)",
+                      "value": "us-west2"
+                    },
+                    {
+                      "label": "us-west3 (Salt Lake City)",
+                      "value": "us-west3"
+                    },
+                    {
+                      "label": "us-west4 (Las Vegas)",
+                      "value": "us-west4"
+                    },
+                    {
+                      "label": "us-east1 (South Carolina)",
+                      "value": "us-east1"
+                    },
+                    {
+                      "label": "us-east4 (Northern Virginia)",
+                      "value": "us-east4"
+                    },
+                    {
+                      "label": "us-east5 (Columbus)",
+                      "value": "us-east5"
+                    },
+                    {
+                      "label": "us-south1 (Dallas)",
+                      "value": "us-south1"
+                    },
+                    {
+                      "label": "northamerica-northeast1 (Montreal)",
+                      "value": "northamerica-northeast1"
+                    },
+                    {
+                      "label": "northamerica-northeast2 (Toronto)",
+                      "value": "northamerica-northeast2"
+                    },
+                    {
+                      "label": "northamerica-south1 (Queretaro)",
+                      "value": "northamerica-south1"
+                    },
+                    {
+                      "label": "southamerica-east1 (São Paulo)",
+                      "value": "southamerica-east1"
+                    },
+                    {
+                      "label": "southamerica-west1 (Santiago)",
+                      "value": "southamerica-west1"
+                    },
+                    {
+                      "label": "europe-west1 (Belgium)",
+                      "value": "europe-west1"
+                    },
+                    {
+                      "label": "europe-west2 (London)",
+                      "value": "europe-west2"
+                    },
+                    {
+                      "label": "europe-west3 (Frankfurt)",
+                      "value": "europe-west3"
+                    },
+                    {
+                      "label": "europe-west4 (Netherlands)",
+                      "value": "europe-west4"
+                    },
+                    {
+                      "label": "europe-west6 (Zürich)",
+                      "value": "europe-west6"
+                    },
+                    {
+                      "label": "europe-west8 (Milan)",
+                      "value": "europe-west8"
+                    },
+                    {
+                      "label": "europe-west9 (Paris)",
+                      "value": "europe-west9"
+                    },
+                    {
+                      "label": "europe-west10 (Berlin)",
+                      "value": "europe-west10"
+                    },
+                    {
+                      "label": "europe-west12 (Turin)",
+                      "value": "europe-west12"
+                    },
+                    {
+                      "label": "europe-central2 (Warsaw)",
+                      "value": "europe-central2"
+                    },
+                    {
+                      "label": "europe-north1 (Finland)",
+                      "value": "europe-north1"
+                    },
+                    {
+                      "label": "europe-north2 (Stockholm)",
+                      "value": "europe-north2"
+                    },
+                    {
+                      "label": "europe-southwest1 (Madrid)",
+                      "value": "europe-southwest1"
+                    },
+                    {
+                      "label": "me-central1 (Doha)",
+                      "value": "me-central1"
+                    },
+                    {
+                      "label": "me-central2 (Dammam)",
+                      "value": "me-central2"
+                    },
+                    {
+                      "label": "me-west1 (Tel Aviv)",
+                      "value": "me-west1"
+                    },
+                    {
+                      "label": "asia-east1 (Taiwan)",
+                      "value": "asia-east1"
+                    },
+                    {
+                      "label": "asia-east2 (Hong Kong)",
+                      "value": "asia-east2"
+                    },
+                    {
+                      "label": "asia-northeast1 (Tokyo)",
+                      "value": "asia-northeast1"
+                    },
+                    {
+                      "label": "asia-northeast2 (Osaka)",
+                      "value": "asia-northeast2"
+                    },
+                    {
+                      "label": "asia-northeast3 (Seoul)",
+                      "value": "asia-northeast3"
+                    },
+                    {
+                      "label": "asia-south1 (Mumbai)",
+                      "value": "asia-south1"
+                    },
+                    {
+                      "label": "asia-south2 (Delhi)",
+                      "value": "asia-south2"
+                    },
+                    {
+                      "label": "asia-southeast1 (Singapore)",
+                      "value": "asia-southeast1"
+                    },
+                    {
+                      "label": "asia-southeast2 (Jakarta)",
+                      "value": "asia-southeast2"
+                    },
+                    {
+                      "label": "australia-southeast1 (Sydney)",
+                      "value": "australia-southeast1"
+                    },
+                    {
+                      "label": "australia-southeast2 (Melbourne)",
+                      "value": "australia-southeast2"
+                    },
+                    {
+                      "label": "africa-south1 (Johannesburg)",
+                      "value": "africa-south1"
+                    }
+                  ]
+                }
+              },
+              "type": "string",
+              "default": "nam5"
+            },
+            {
+              "name": "DATABASE",
+              "label": "Firestore Database",
+              "description": "The Firestore database to use. Use \"(default)\" for the default database.",
+              "input": {
+                "text": {
+                  "example": "(default)"
+                }
+              },
+              "type": "string",
+              "default": "(default)"
+            },
+            {
+              "name": "FIRESTORE_COLLECTION_PATHS",
+              "label": "Firestore Collection Paths",
+              "description": "Comma-separated list of Firestore collection paths to index into Typesense. Supports both regular collections and subcollections with path parameters (e.g., \"users/{userId}/books\").",
+              "input": {
+                "text": {
+                  "example": "users,products,users/{userId}/books,stores/{storeId}/products",
+                  "validationRegex": "^[^,]+(?:,[^,]+)*$",
+                  "nonEmpty": true,
+                  "validationErrorMessage": "Collection paths must be comma-separated without spaces."
+                }
+              },
+              "type": "string"
+            },
+            {
+              "name": "TYPESENSE_COLLECTION_NAMES",
+              "label": "Typesense Collection Names",
+              "description": "Comma-separated list of Typesense collection names corresponding to the Firestore collection paths. The order must match the FIRESTORE_COLLECTION_PATHS parameter.",
+              "input": {
+                "text": {
+                  "example": "users,products,user_books,store_products",
+                  "validationRegex": "^[^,]+(?:,[^,]+)*$",
+                  "nonEmpty": true,
+                  "validationErrorMessage": "Collection names must be comma-separated without spaces."
+                }
+              },
+              "type": "string"
+            },
+            {
+              "name": "FIRESTORE_COLLECTION_FIELDS_LIST",
+              "label": "Firestore Collection Fields List",
+              "description": "Pipe-separated list of comma-separated field lists for each collection. Each field list corresponds to a collection in FIRESTORE_COLLECTION_PATHS. Leave empty or use \"||\" to skip fields for a collection.",
+              "input": {
+                "text": {
+                  "example": "name,email,profile|title,description,price||name,email|title,description"
+                }
+              },
+              "type": "string",
+              "default": ""
+            },
+            {
+              "name": "FLATTEN_NESTED_DOCUMENTS_LIST",
+              "label": "Flatten Nested Documents List",
+              "description": "Comma-separated list of boolean values indicating whether to flatten nested documents for each collection. Each value corresponds to a collection in FIRESTORE_COLLECTION_PATHS.",
+              "input": {
+                "text": {
+                  "example": "false,true,false,true",
+                  "validationRegex": "^$|^(true|false)(,(true|false))*$",
+                  "validationErrorMessage": "Flatten Nested Documents List must be empty or a comma-separated list of true/false values."
+                }
+              },
+              "type": "string",
+              "default": ""
+            },
+            {
+              "name": "TYPESENSE_HOSTS",
+              "label": "Typesense Hosts",
+              "description": "A comma-separated list of Typesense Hosts. For single node clusters, a single hostname is sufficient. For multi-node Highly Available or SDN Clusters, please be sure to mention all hostnames.",
+              "input": {
+                "text": {
+                  "example": "xyz.a1.typesense.net,xyz-1.a1.typesense.net,xyz-2.a1.typesense.net,xyz-3.a1.typesense.net",
+                  "nonEmpty": true
+                }
+              },
+              "type": "string"
+            },
+            {
+              "type": "secret",
+              "name": "TYPESENSE_API_KEY",
+              "label": "Typesense API Key",
+              "description": "An Typesense API key with admin permissions. Click on \"Generate API Key\" in cluster dashboard in Typesense Cloud"
+            },
+            {
+              "name": "LOG_TYPESENSE_INSERTS",
+              "label": "Log Typesense Inserts for Debugging",
+              "description": "Should data inserted into Typesense be logged in Cloud Logging? This can be useful for debugging, but should not be enabled in production.",
+              "input": {
+                "select": {
+                  "options": [
+                    {
+                      "label": "No",
+                      "value": "false"
+                    },
+                    {
+                      "label": "Yes",
+                      "value": "true"
+                    }
+                  ]
+                }
+              },
+              "type": "string",
+              "default": "false"
+            }
+          ],
+          "roles": [
+            "roles/datastore.user",
+            "roles/eventarc.eventReceiver",
+            "roles/run.invoker"
+          ],
+          "apis": [],
+          "lifecycleHooks": []
+        },
+        {
+          "version": "4.0.0-rc.1",
+          "status": "preview",
+          "integrity": "sha512-CCrYPmdWRIQpVz9AW6zcQ1AxN8boR+6ZChxAhTaqAg2tKEGfQ/GoDMjkjqGj37UGN3buJ4a1f95CO2MJt6IMJw==",
+          "publishedAt": "2026-10-05T17:20:25.961Z",
+          "npmUrl": "https://www.npmjs.com/package/typesense-firestore-search/v/4.0.0-rc.1",
+          "node": ">=22",
+          "firebaseFunctions": "7.4.0",
+          "functions": [
+            {
+              "name": "backfill",
+              "trigger": "firestore",
+              "eventType": "google.cloud.firestore.document.v1.written",
+              "resource": "typesense_sync/backfill"
+            },
+            {
+              "name": "indexOnWrite",
+              "trigger": "firestore",
+              "eventType": "google.cloud.firestore.document.v1.written",
+              "resource": "{path=**}/{documentID}"
+            }
+          ],
+          "params": [
+            {
+              "name": "LOCATION",
+              "label": "Cloud Functions location",
+              "description": "Where do you want to deploy the functions? For optimal performance, select a location close to your Firestore database region.",
+              "input": {
+                "select": {
+                  "options": [
+                    {
+                      "label": "us-central1 (Iowa)",
+                      "value": "us-central1"
+                    },
+                    {
+                      "label": "us-east1 (South Carolina)",
+                      "value": "us-east1"
+                    },
+                    {
+                      "label": "us-east4 (Northern Virginia)",
+                      "value": "us-east4"
+                    },
+                    {
+                      "label": "us-east5 (Columbus)",
+                      "value": "us-east5"
+                    },
+                    {
+                      "label": "us-south1 (Dallas)",
+                      "value": "us-south1"
+                    },
+                    {
+                      "label": "us-west1 (Oregon)",
+                      "value": "us-west1"
+                    },
+                    {
+                      "label": "us-west2 (Los Angeles)",
+                      "value": "us-west2"
+                    },
+                    {
+                      "label": "us-west3 (Salt Lake City)",
+                      "value": "us-west3"
+                    },
+                    {
+                      "label": "us-west4 (Las Vegas)",
+                      "value": "us-west4"
+                    },
+                    {
+                      "label": "northamerica-northeast1 (Montreal)",
+                      "value": "northamerica-northeast1"
+                    },
+                    {
+                      "label": "northamerica-northeast2 (Toronto)",
+                      "value": "northamerica-northeast2"
+                    },
+                    {
+                      "label": "southamerica-east1 (Sao Paulo)",
+                      "value": "southamerica-east1"
+                    },
+                    {
+                      "label": "southamerica-west1 (Santiago)",
+                      "value": "southamerica-west1"
+                    },
+                    {
+                      "label": "europe-north1 (Finland)",
+                      "value": "europe-north1"
+                    },
+                    {
+                      "label": "europe-west1 (Belgium)",
+                      "value": "europe-west1"
+                    },
+                    {
+                      "label": "europe-west2 (London)",
+                      "value": "europe-west2"
+                    },
+                    {
+                      "label": "europe-west3 (Frankfurt)",
+                      "value": "europe-west3"
+                    },
+                    {
+                      "label": "europe-west4 (Netherlands)",
+                      "value": "europe-west4"
+                    },
+                    {
+                      "label": "europe-west6 (Zurich)",
+                      "value": "europe-west6"
+                    },
+                    {
+                      "label": "europe-west8 (Milan)",
+                      "value": "europe-west8"
+                    },
+                    {
+                      "label": "europe-west9 (Paris)",
+                      "value": "europe-west9"
+                    },
+                    {
+                      "label": "europe-west10 (Berlin)",
+                      "value": "europe-west10"
+                    },
+                    {
+                      "label": "europe-west12 (Turin)",
+                      "value": "europe-west12"
+                    },
+                    {
+                      "label": "europe-central2 (Warsaw)",
+                      "value": "europe-central2"
+                    },
+                    {
+                      "label": "europe-southwest1 (Madrid)",
+                      "value": "europe-southwest1"
+                    },
+                    {
+                      "label": "me-central1 (Doha)",
+                      "value": "me-central1"
+                    },
+                    {
+                      "label": "me-central2 (Dammam)",
+                      "value": "me-central2"
+                    },
+                    {
+                      "label": "me-west1 (Tel Aviv)",
+                      "value": "me-west1"
+                    },
+                    {
+                      "label": "asia-east1 (Taiwan)",
+                      "value": "asia-east1"
+                    },
+                    {
+                      "label": "asia-east2 (Hong Kong)",
+                      "value": "asia-east2"
+                    },
+                    {
+                      "label": "asia-northeast1 (Tokyo)",
+                      "value": "asia-northeast1"
+                    },
+                    {
+                      "label": "asia-northeast2 (Osaka)",
+                      "value": "asia-northeast2"
+                    },
+                    {
+                      "label": "asia-northeast3 (Seoul)",
+                      "value": "asia-northeast3"
+                    },
+                    {
+                      "label": "asia-south1 (Mumbai)",
+                      "value": "asia-south1"
+                    },
+                    {
+                      "label": "asia-south2 (Delhi)",
+                      "value": "asia-south2"
+                    },
+                    {
+                      "label": "asia-southeast1 (Singapore)",
+                      "value": "asia-southeast1"
+                    },
+                    {
+                      "label": "asia-southeast2 (Jakarta)",
+                      "value": "asia-southeast2"
+                    },
+                    {
+                      "label": "australia-southeast1 (Sydney)",
+                      "value": "australia-southeast1"
+                    },
+                    {
+                      "label": "australia-southeast2 (Melbourne)",
+                      "value": "australia-southeast2"
+                    }
+                  ]
+                }
+              },
+              "type": "string",
+              "default": "us-central1"
+            },
+            {
+              "name": "FIRESTORE_DATABASE_REGION",
+              "label": "Firestore Database region",
+              "description": "The region where your Firestore database is located.",
+              "input": {
+                "select": {
+                  "options": [
+                    {
+                      "label": "nam5 (US multi-region)",
+                      "value": "nam5"
+                    },
+                    {
+                      "label": "eur3 (Europe multi-region)",
+                      "value": "eur3"
+                    },
+                    {
+                      "label": "us-central1 (Iowa)",
+                      "value": "us-central1"
+                    },
+                    {
+                      "label": "us-west1 (Oregon)",
+                      "value": "us-west1"
+                    },
+                    {
+                      "label": "us-west2 (Los Angeles)",
+                      "value": "us-west2"
+                    },
+                    {
+                      "label": "us-west3 (Salt Lake City)",
+                      "value": "us-west3"
+                    },
+                    {
+                      "label": "us-west4 (Las Vegas)",
+                      "value": "us-west4"
+                    },
+                    {
+                      "label": "us-east1 (South Carolina)",
+                      "value": "us-east1"
+                    },
+                    {
+                      "label": "us-east4 (Northern Virginia)",
+                      "value": "us-east4"
+                    },
+                    {
+                      "label": "us-east5 (Columbus)",
+                      "value": "us-east5"
+                    },
+                    {
+                      "label": "us-south1 (Dallas)",
+                      "value": "us-south1"
+                    },
+                    {
+                      "label": "northamerica-northeast1 (Montreal)",
+                      "value": "northamerica-northeast1"
+                    },
+                    {
+                      "label": "northamerica-northeast2 (Toronto)",
+                      "value": "northamerica-northeast2"
+                    },
+                    {
+                      "label": "northamerica-south1 (Queretaro)",
+                      "value": "northamerica-south1"
+                    },
+                    {
+                      "label": "southamerica-east1 (São Paulo)",
+                      "value": "southamerica-east1"
+                    },
+                    {
+                      "label": "southamerica-west1 (Santiago)",
+                      "value": "southamerica-west1"
+                    },
+                    {
+                      "label": "europe-west1 (Belgium)",
+                      "value": "europe-west1"
+                    },
+                    {
+                      "label": "europe-west2 (London)",
+                      "value": "europe-west2"
+                    },
+                    {
+                      "label": "europe-west3 (Frankfurt)",
+                      "value": "europe-west3"
+                    },
+                    {
+                      "label": "europe-west4 (Netherlands)",
+                      "value": "europe-west4"
+                    },
+                    {
+                      "label": "europe-west6 (Zürich)",
+                      "value": "europe-west6"
+                    },
+                    {
+                      "label": "europe-west8 (Milan)",
+                      "value": "europe-west8"
+                    },
+                    {
+                      "label": "europe-west9 (Paris)",
+                      "value": "europe-west9"
+                    },
+                    {
+                      "label": "europe-west10 (Berlin)",
+                      "value": "europe-west10"
+                    },
+                    {
+                      "label": "europe-west12 (Turin)",
+                      "value": "europe-west12"
+                    },
+                    {
+                      "label": "europe-central2 (Warsaw)",
+                      "value": "europe-central2"
+                    },
+                    {
+                      "label": "europe-north1 (Finland)",
+                      "value": "europe-north1"
+                    },
+                    {
+                      "label": "europe-north2 (Stockholm)",
+                      "value": "europe-north2"
+                    },
+                    {
+                      "label": "europe-southwest1 (Madrid)",
+                      "value": "europe-southwest1"
+                    },
+                    {
+                      "label": "me-central1 (Doha)",
+                      "value": "me-central1"
+                    },
+                    {
+                      "label": "me-central2 (Dammam)",
+                      "value": "me-central2"
+                    },
+                    {
+                      "label": "me-west1 (Tel Aviv)",
+                      "value": "me-west1"
+                    },
+                    {
+                      "label": "asia-east1 (Taiwan)",
+                      "value": "asia-east1"
+                    },
+                    {
+                      "label": "asia-east2 (Hong Kong)",
+                      "value": "asia-east2"
+                    },
+                    {
+                      "label": "asia-northeast1 (Tokyo)",
+                      "value": "asia-northeast1"
+                    },
+                    {
+                      "label": "asia-northeast2 (Osaka)",
+                      "value": "asia-northeast2"
+                    },
+                    {
+                      "label": "asia-northeast3 (Seoul)",
+                      "value": "asia-northeast3"
+                    },
+                    {
+                      "label": "asia-south1 (Mumbai)",
+                      "value": "asia-south1"
+                    },
+                    {
+                      "label": "asia-south2 (Delhi)",
+                      "value": "asia-south2"
+                    },
+                    {
+                      "label": "asia-southeast1 (Singapore)",
+                      "value": "asia-southeast1"
+                    },
+                    {
+                      "label": "asia-southeast2 (Jakarta)",
+                      "value": "asia-southeast2"
+                    },
+                    {
+                      "label": "australia-southeast1 (Sydney)",
+                      "value": "australia-southeast1"
+                    },
+                    {
+                      "label": "australia-southeast2 (Melbourne)",
+                      "value": "australia-southeast2"
+                    },
+                    {
+                      "label": "africa-south1 (Johannesburg)",
+                      "value": "africa-south1"
+                    }
+                  ]
+                }
+              },
+              "type": "string",
+              "default": "nam5"
+            },
+            {
+              "name": "DATABASE",
+              "label": "Firestore Database",
+              "description": "The Firestore database to use. Use \"(default)\" for the default database.",
+              "input": {
+                "text": {
+                  "example": "(default)"
+                }
+              },
+              "type": "string",
+              "default": "(default)"
+            },
+            {
+              "name": "FIRESTORE_COLLECTION_PATHS",
+              "label": "Firestore Collection Paths",
+              "description": "Comma-separated list of Firestore collection paths to index into Typesense. Supports both regular collections and subcollections with path parameters (e.g., \"users/{userId}/books\").",
+              "input": {
+                "text": {
+                  "example": "users,products,users/{userId}/books,stores/{storeId}/products",
+                  "validationRegex": "^[^,]+(?:,[^,]+)*$",
+                  "nonEmpty": true,
+                  "validationErrorMessage": "Collection paths must be comma-separated without spaces."
+                }
+              },
+              "type": "string"
+            },
+            {
+              "name": "TYPESENSE_COLLECTION_NAMES",
+              "label": "Typesense Collection Names",
+              "description": "Comma-separated list of Typesense collection names corresponding to the Firestore collection paths. The order must match the FIRESTORE_COLLECTION_PATHS parameter.",
+              "input": {
+                "text": {
+                  "example": "users,products,user_books,store_products",
+                  "validationRegex": "^[^,]+(?:,[^,]+)*$",
+                  "nonEmpty": true,
+                  "validationErrorMessage": "Collection names must be comma-separated without spaces."
+                }
+              },
+              "type": "string"
+            },
+            {
+              "name": "FIRESTORE_COLLECTION_FIELDS_LIST",
+              "label": "Firestore Collection Fields List",
+              "description": "Pipe-separated list of comma-separated field lists for each collection. Each field list corresponds to a collection in FIRESTORE_COLLECTION_PATHS. Leave empty or use \"||\" to skip fields for a collection.",
+              "input": {
+                "text": {
+                  "example": "name,email,profile|title,description,price||name,email|title,description"
+                }
+              },
+              "type": "string",
+              "default": ""
+            },
+            {
+              "name": "FLATTEN_NESTED_DOCUMENTS_LIST",
+              "label": "Flatten Nested Documents List",
+              "description": "Comma-separated list of boolean values indicating whether to flatten nested documents for each collection. Each value corresponds to a collection in FIRESTORE_COLLECTION_PATHS.",
+              "input": {
+                "text": {
+                  "example": "false,true,false,true",
+                  "validationRegex": "^$|^(true|false)(,(true|false))*$",
+                  "validationErrorMessage": "Flatten Nested Documents List must be empty or a comma-separated list of true/false values."
+                }
+              },
+              "type": "string",
+              "default": ""
+            },
+            {
+              "name": "TYPESENSE_HOSTS",
+              "label": "Typesense Hosts",
+              "description": "A comma-separated list of Typesense Hosts. For single node clusters, a single hostname is sufficient. For multi-node Highly Available or SDN Clusters, please be sure to mention all hostnames.",
+              "input": {
+                "text": {
+                  "example": "xyz.a1.typesense.net,xyz-1.a1.typesense.net,xyz-2.a1.typesense.net,xyz-3.a1.typesense.net",
+                  "nonEmpty": true
+                }
+              },
+              "type": "string"
+            },
+            {
+              "type": "secret",
+              "name": "TYPESENSE_API_KEY",
+              "label": "Typesense API Key",
+              "description": "An Typesense API key with admin permissions. Click on \"Generate API Key\" in cluster dashboard in Typesense Cloud"
+            },
+            {
+              "name": "LOG_TYPESENSE_INSERTS",
+              "label": "Log Typesense Inserts for Debugging",
+              "description": "Should data inserted into Typesense be logged in Cloud Logging? This can be useful for debugging, but should not be enabled in production.",
+              "input": {
+                "select": {
+                  "options": [
+                    {
+                      "label": "No",
+                      "value": "false"
+                    },
+                    {
+                      "label": "Yes",
+                      "value": "true"
+                    }
+                  ]
+                }
+              },
+              "type": "string",
+              "default": "false"
+            }
+          ],
+          "roles": [
+            "roles/datastore.user",
+            "roles/eventarc.eventReceiver",
+            "roles/run.invoker"
+          ],
+          "apis": [],
+          "lifecycleHooks": []
+        },
+        {
+          "version": "4.0.0-rc.0",
+          "status": "preview",
+          "integrity": "sha512-QZoUJZ565uj2hjruDSXvVo1LDO6F8CspnAgK6uDdw43Qh5vvrh641/F1YATYqVCNDMbhYw1eto19F5kg16AYzg==",
+          "publishedAt": "2026-10-05T16:58:58.533Z",
+          "npmUrl": "https://www.npmjs.com/package/typesense-firestore-search/v/4.0.0-rc.0",
+          "node": "22",
+          "firebaseFunctions": "7.4.0",
+          "functions": [
+            {
+              "name": "backfill",
+              "trigger": "firestore",
+              "eventType": "google.cloud.firestore.document.v1.written",
+              "resource": "typesense_sync/backfill"
+            },
+            {
+              "name": "indexOnWrite",
+              "trigger": "firestore",
+              "eventType": "google.cloud.firestore.document.v1.written",
+              "resource": "{path=**}/{documentID}"
+            }
+          ],
+          "params": [
+            {
+              "name": "LOCATION",
+              "label": "Cloud Functions location",
+              "description": "Where do you want to deploy the functions? For optimal performance, select a location close to your Firestore database region.",
+              "input": {
+                "select": {
+                  "options": [
+                    {
+                      "label": "us-central1 (Iowa)",
+                      "value": "us-central1"
+                    },
+                    {
+                      "label": "us-east1 (South Carolina)",
+                      "value": "us-east1"
+                    },
+                    {
+                      "label": "us-east4 (Northern Virginia)",
+                      "value": "us-east4"
+                    },
+                    {
+                      "label": "us-east5 (Columbus)",
+                      "value": "us-east5"
+                    },
+                    {
+                      "label": "us-south1 (Dallas)",
+                      "value": "us-south1"
+                    },
+                    {
+                      "label": "us-west1 (Oregon)",
+                      "value": "us-west1"
+                    },
+                    {
+                      "label": "us-west2 (Los Angeles)",
+                      "value": "us-west2"
+                    },
+                    {
+                      "label": "us-west3 (Salt Lake City)",
+                      "value": "us-west3"
+                    },
+                    {
+                      "label": "us-west4 (Las Vegas)",
+                      "value": "us-west4"
+                    },
+                    {
+                      "label": "northamerica-northeast1 (Montreal)",
+                      "value": "northamerica-northeast1"
+                    },
+                    {
+                      "label": "northamerica-northeast2 (Toronto)",
+                      "value": "northamerica-northeast2"
+                    },
+                    {
+                      "label": "southamerica-east1 (Sao Paulo)",
+                      "value": "southamerica-east1"
+                    },
+                    {
+                      "label": "southamerica-west1 (Santiago)",
+                      "value": "southamerica-west1"
+                    },
+                    {
+                      "label": "europe-north1 (Finland)",
+                      "value": "europe-north1"
+                    },
+                    {
+                      "label": "europe-west1 (Belgium)",
+                      "value": "europe-west1"
+                    },
+                    {
+                      "label": "europe-west2 (London)",
+                      "value": "europe-west2"
+                    },
+                    {
+                      "label": "europe-west3 (Frankfurt)",
+                      "value": "europe-west3"
+                    },
+                    {
+                      "label": "europe-west4 (Netherlands)",
+                      "value": "europe-west4"
+                    },
+                    {
+                      "label": "europe-west6 (Zurich)",
+                      "value": "europe-west6"
+                    },
+                    {
+                      "label": "europe-west8 (Milan)",
+                      "value": "europe-west8"
+                    },
+                    {
+                      "label": "europe-west9 (Paris)",
+                      "value": "europe-west9"
+                    },
+                    {
+                      "label": "europe-west10 (Berlin)",
+                      "value": "europe-west10"
+                    },
+                    {
+                      "label": "europe-west12 (Turin)",
+                      "value": "europe-west12"
+                    },
+                    {
+                      "label": "europe-central2 (Warsaw)",
+                      "value": "europe-central2"
+                    },
+                    {
+                      "label": "europe-southwest1 (Madrid)",
+                      "value": "europe-southwest1"
+                    },
+                    {
+                      "label": "me-central1 (Doha)",
+                      "value": "me-central1"
+                    },
+                    {
+                      "label": "me-central2 (Dammam)",
+                      "value": "me-central2"
+                    },
+                    {
+                      "label": "me-west1 (Tel Aviv)",
+                      "value": "me-west1"
+                    },
+                    {
+                      "label": "asia-east1 (Taiwan)",
+                      "value": "asia-east1"
+                    },
+                    {
+                      "label": "asia-east2 (Hong Kong)",
+                      "value": "asia-east2"
+                    },
+                    {
+                      "label": "asia-northeast1 (Tokyo)",
+                      "value": "asia-northeast1"
+                    },
+                    {
+                      "label": "asia-northeast2 (Osaka)",
+                      "value": "asia-northeast2"
+                    },
+                    {
+                      "label": "asia-northeast3 (Seoul)",
+                      "value": "asia-northeast3"
+                    },
+                    {
+                      "label": "asia-south1 (Mumbai)",
+                      "value": "asia-south1"
+                    },
+                    {
+                      "label": "asia-south2 (Delhi)",
+                      "value": "asia-south2"
+                    },
+                    {
+                      "label": "asia-southeast1 (Singapore)",
+                      "value": "asia-southeast1"
+                    },
+                    {
+                      "label": "asia-southeast2 (Jakarta)",
+                      "value": "asia-southeast2"
+                    },
+                    {
+                      "label": "australia-southeast1 (Sydney)",
+                      "value": "australia-southeast1"
+                    },
+                    {
+                      "label": "australia-southeast2 (Melbourne)",
+                      "value": "australia-southeast2"
+                    }
+                  ]
+                }
+              },
+              "type": "string",
+              "default": "us-central1"
+            },
+            {
+              "name": "FIRESTORE_DATABASE_REGION",
+              "label": "Firestore Database region",
+              "description": "The region where your Firestore database is located.",
+              "input": {
+                "select": {
+                  "options": [
+                    {
+                      "label": "nam5 (US multi-region)",
+                      "value": "nam5"
+                    },
+                    {
+                      "label": "eur3 (Europe multi-region)",
+                      "value": "eur3"
+                    },
+                    {
+                      "label": "us-central1 (Iowa)",
+                      "value": "us-central1"
+                    },
+                    {
+                      "label": "us-west1 (Oregon)",
+                      "value": "us-west1"
+                    },
+                    {
+                      "label": "us-west2 (Los Angeles)",
+                      "value": "us-west2"
+                    },
+                    {
+                      "label": "us-west3 (Salt Lake City)",
+                      "value": "us-west3"
+                    },
+                    {
+                      "label": "us-west4 (Las Vegas)",
+                      "value": "us-west4"
+                    },
+                    {
+                      "label": "us-east1 (South Carolina)",
+                      "value": "us-east1"
+                    },
+                    {
+                      "label": "us-east4 (Northern Virginia)",
+                      "value": "us-east4"
+                    },
+                    {
+                      "label": "us-east5 (Columbus)",
+                      "value": "us-east5"
+                    },
+                    {
+                      "label": "us-south1 (Dallas)",
+                      "value": "us-south1"
+                    },
+                    {
+                      "label": "northamerica-northeast1 (Montreal)",
+                      "value": "northamerica-northeast1"
+                    },
+                    {
+                      "label": "northamerica-northeast2 (Toronto)",
+                      "value": "northamerica-northeast2"
+                    },
+                    {
+                      "label": "northamerica-south1 (Queretaro)",
+                      "value": "northamerica-south1"
+                    },
+                    {
+                      "label": "southamerica-east1 (São Paulo)",
+                      "value": "southamerica-east1"
+                    },
+                    {
+                      "label": "southamerica-west1 (Santiago)",
+                      "value": "southamerica-west1"
+                    },
+                    {
+                      "label": "europe-west1 (Belgium)",
+                      "value": "europe-west1"
+                    },
+                    {
+                      "label": "europe-west2 (London)",
+                      "value": "europe-west2"
+                    },
+                    {
+                      "label": "europe-west3 (Frankfurt)",
+                      "value": "europe-west3"
+                    },
+                    {
+                      "label": "europe-west4 (Netherlands)",
+                      "value": "europe-west4"
+                    },
+                    {
+                      "label": "europe-west6 (Zürich)",
+                      "value": "europe-west6"
+                    },
+                    {
+                      "label": "europe-west8 (Milan)",
+                      "value": "europe-west8"
+                    },
+                    {
+                      "label": "europe-west9 (Paris)",
+                      "value": "europe-west9"
+                    },
+                    {
+                      "label": "europe-west10 (Berlin)",
+                      "value": "europe-west10"
+                    },
+                    {
+                      "label": "europe-west12 (Turin)",
+                      "value": "europe-west12"
+                    },
+                    {
+                      "label": "europe-central2 (Warsaw)",
+                      "value": "europe-central2"
+                    },
+                    {
+                      "label": "europe-north1 (Finland)",
+                      "value": "europe-north1"
+                    },
+                    {
+                      "label": "europe-north2 (Stockholm)",
+                      "value": "europe-north2"
+                    },
+                    {
+                      "label": "europe-southwest1 (Madrid)",
+                      "value": "europe-southwest1"
+                    },
+                    {
+                      "label": "me-central1 (Doha)",
+                      "value": "me-central1"
+                    },
+                    {
+                      "label": "me-central2 (Dammam)",
+                      "value": "me-central2"
+                    },
+                    {
+                      "label": "me-west1 (Tel Aviv)",
+                      "value": "me-west1"
+                    },
+                    {
+                      "label": "asia-east1 (Taiwan)",
+                      "value": "asia-east1"
+                    },
+                    {
+                      "label": "asia-east2 (Hong Kong)",
+                      "value": "asia-east2"
+                    },
+                    {
+                      "label": "asia-northeast1 (Tokyo)",
+                      "value": "asia-northeast1"
+                    },
+                    {
+                      "label": "asia-northeast2 (Osaka)",
+                      "value": "asia-northeast2"
+                    },
+                    {
+                      "label": "asia-northeast3 (Seoul)",
+                      "value": "asia-northeast3"
+                    },
+                    {
+                      "label": "asia-south1 (Mumbai)",
+                      "value": "asia-south1"
+                    },
+                    {
+                      "label": "asia-south2 (Delhi)",
+                      "value": "asia-south2"
+                    },
+                    {
+                      "label": "asia-southeast1 (Singapore)",
+                      "value": "asia-southeast1"
+                    },
+                    {
+                      "label": "asia-southeast2 (Jakarta)",
+                      "value": "asia-southeast2"
+                    },
+                    {
+                      "label": "australia-southeast1 (Sydney)",
+                      "value": "australia-southeast1"
+                    },
+                    {
+                      "label": "australia-southeast2 (Melbourne)",
+                      "value": "australia-southeast2"
+                    },
+                    {
+                      "label": "africa-south1 (Johannesburg)",
+                      "value": "africa-south1"
+                    }
+                  ]
+                }
+              },
+              "type": "string",
+              "default": "nam5"
+            },
+            {
+              "name": "DATABASE",
+              "label": "Firestore Database",
+              "description": "The Firestore database to use. Use \"(default)\" for the default database.",
+              "input": {
+                "text": {
+                  "example": "(default)"
+                }
+              },
+              "type": "string",
+              "default": "(default)"
+            },
+            {
+              "name": "FIRESTORE_COLLECTION_PATHS",
+              "label": "Firestore Collection Paths",
+              "description": "Comma-separated list of Firestore collection paths to index into Typesense. Supports both regular collections and subcollections with path parameters (e.g., \"users/{userId}/books\").",
+              "input": {
+                "text": {
+                  "example": "users,products,users/{userId}/books,stores/{storeId}/products",
+                  "validationRegex": "^[^,]+(?:,[^,]+)*$",
+                  "nonEmpty": true,
+                  "validationErrorMessage": "Collection paths must be comma-separated without spaces."
+                }
+              },
+              "type": "string"
+            },
+            {
+              "name": "TYPESENSE_COLLECTION_NAMES",
+              "label": "Typesense Collection Names",
+              "description": "Comma-separated list of Typesense collection names corresponding to the Firestore collection paths. The order must match the FIRESTORE_COLLECTION_PATHS parameter.",
+              "input": {
+                "text": {
+                  "example": "users,products,user_books,store_products",
+                  "validationRegex": "^[^,]+(?:,[^,]+)*$",
+                  "nonEmpty": true,
+                  "validationErrorMessage": "Collection names must be comma-separated without spaces."
+                }
+              },
+              "type": "string"
+            },
+            {
+              "name": "FIRESTORE_COLLECTION_FIELDS_LIST",
+              "label": "Firestore Collection Fields List",
+              "description": "Pipe-separated list of comma-separated field lists for each collection. Each field list corresponds to a collection in FIRESTORE_COLLECTION_PATHS. Leave empty or use \"||\" to skip fields for a collection.",
+              "input": {
+                "text": {
+                  "example": "name,email,profile|title,description,price||name,email|title,description"
+                }
+              },
+              "type": "string",
+              "default": ""
+            },
+            {
+              "name": "FLATTEN_NESTED_DOCUMENTS_LIST",
+              "label": "Flatten Nested Documents List",
+              "description": "Comma-separated list of boolean values indicating whether to flatten nested documents for each collection. Each value corresponds to a collection in FIRESTORE_COLLECTION_PATHS.",
+              "input": {
+                "text": {
+                  "example": "false,true,false,true",
+                  "validationRegex": "^$|^(true|false)(,(true|false))*$",
+                  "validationErrorMessage": "Flatten Nested Documents List must be empty or a comma-separated list of true/false values."
+                }
+              },
+              "type": "string",
+              "default": ""
+            },
+            {
+              "name": "TYPESENSE_HOSTS",
+              "label": "Typesense Hosts",
+              "description": "A comma-separated list of Typesense Hosts. For single node clusters, a single hostname is sufficient. For multi-node Highly Available or SDN Clusters, please be sure to mention all hostnames.",
+              "input": {
+                "text": {
+                  "example": "xyz.a1.typesense.net,xyz-1.a1.typesense.net,xyz-2.a1.typesense.net,xyz-3.a1.typesense.net",
+                  "nonEmpty": true
+                }
+              },
+              "type": "string"
+            },
+            {
+              "type": "secret",
+              "name": "TYPESENSE_API_KEY",
+              "label": "Typesense API Key",
+              "description": "An Typesense API key with admin permissions. Click on \"Generate API Key\" in cluster dashboard in Typesense Cloud"
+            },
+            {
+              "name": "LOG_TYPESENSE_INSERTS",
+              "label": "Log Typesense Inserts for Debugging",
+              "description": "Should data inserted into Typesense be logged in Cloud Logging? This can be useful for debugging, but should not be enabled in production.",
+              "input": {
+                "select": {
+                  "options": [
+                    {
+                      "label": "No",
+                      "value": "false"
+                    },
+                    {
+                      "label": "Yes",
+                      "value": "true"
+                    }
+                  ]
+                }
+              },
+              "type": "string",
+              "default": "false"
+            }
+          ],
+          "roles": [
+            "roles/datastore.user",
+            "roles/eventarc.eventReceiver",
+            "roles/run.invoker"
+          ],
+          "apis": [],
           "lifecycleHooks": []
         }
       ]
