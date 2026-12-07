@@ -48,7 +48,9 @@ kits/<id>/
   `package-lock.json` from git: npm keeps a deleted workspace in the lockfile
   as `extraneous`.
 - `kits/_common/` holds the code the kits share (logging, `MODE`, task
-  chains, Firestore values as JSON, path templates, the Firestore region).
+  chains, Firestore values as JSON, path templates, the Firestore region,
+  `listValue()` for list params: the Functions emulator passes a list as its
+  `.env` text, on which `ListParam.value()` throws).
   It is never published: a kit imports it **by relative path**
   (`../../_common/src/log.js`) and `scripts/build-kit.mjs` bundles it into
   the kit's `lib/` with esbuild, while every npm package stays external. A
