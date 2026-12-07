@@ -3,7 +3,8 @@
  * Modified by Fuego, 2026: a function kit. `admin` is the kit's ./admin
  * (firebase-admin 14 has no namespaced API). createCustomerRecord reads the
  * customer mapping again and creates the Stripe customer with an
- * idempotency key.
+ * idempotency key. A Stripe customer that no customer document names throws
+ * CustomerNotFoundError, which the webhook acknowledges.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -31,6 +32,34 @@ import config from './config';
 import { stripe } from './config';
 import Stripe from 'stripe';
 import { Timestamp } from 'firebase-admin/firestore';
+
+/**
+ * Fuego: thrown when no customer document names the event's Stripe customer.
+ * The webhook acknowledges the event (a Stripe account may serve customers
+ * of other systems). Two documents naming it stay a plain error.
+ */
+export class CustomerNotFoundError extends Error {
+  constructor() {
+    super('User not found!');
+    this.name = 'CustomerNotFoundError';
+  }
+}
+
+/** The customer document lookup's refusal, as the extension threw it. */
+const assertOneCustomer = (
+  customersSnap: { size: number },
+  customerId: unknown,
+): void => {
+  if (customersSnap.size === 1) return;
+  if (
+    customersSnap.size === 0 &&
+    typeof customerId === 'string' &&
+    customerId !== ''
+  ) {
+    throw new CustomerNotFoundError();
+  }
+  throw new Error('User not found!');
+};
 
 /**
  * Prefix Stripe metadata keys with `stripe_metadata_` to be spread onto Product and Price docs in Cloud Firestore.
@@ -156,9 +185,7 @@ export const manageSubscriptionStatusChange = async (
     .collection(config.customersCollectionPath)
     .where('stripeId', '==', customerId)
     .get();
-  if (customersSnap.size !== 1) {
-    throw new Error('User not found!');
-  }
+  assertOneCustomer(customersSnap, customerId);
   const uid = customersSnap.docs[0].id;
   // Retrieve latest subscription status and write it to the Firestore
   const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
@@ -337,9 +364,7 @@ export const insertInvoiceRecord = async (invoice: Stripe.Invoice) => {
     .collection(config.customersCollectionPath)
     .where('stripeId', '==', invoice.customer)
     .get();
-  if (customersSnap.size !== 1) {
-    throw new Error('User not found!');
-  }
+  assertOneCustomer(customersSnap, invoice.customer);
   // Write to invoice to a subcollection on the subscription doc.
   await customersSnap.docs[0].ref
     .collection('subscriptions')
@@ -387,9 +412,7 @@ export const insertPaymentRecord = async (
     .collection(config.customersCollectionPath)
     .where('stripeId', '==', payment.customer)
     .get();
-  if (customersSnap.size !== 1) {
-    throw new Error('User not found!');
-  }
+  assertOneCustomer(customersSnap, payment.customer);
   if (checkoutSession) {
     const lineItems = await stripe.checkout.sessions.listLineItems(
       checkoutSession.id,

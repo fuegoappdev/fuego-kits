@@ -109,6 +109,20 @@ export function webhookHandlerSucceeded(id: string, type: string) {
   logger.log(`✅Successfully handled Stripe event [${id}] of type [${type}].`);
 }
 
+// Fuego: an event acknowledged with 200 and nothing written. Names the event
+// only: no customer id, email or other personal data.
+export function webhookEventAcknowledged(
+  id: string,
+  type: string,
+  reason: 'upcoming invoice' | 'no customer document',
+) {
+  logger.log(
+    reason === 'upcoming invoice'
+      ? `⚙️ Stripe event [${id}] of type [${type}] acknowledged without changes: an upcoming invoice has no id to store it under.`
+      : `⚙️ Stripe event [${id}] of type [${type}] acknowledged without changes: no customer document names its Stripe customer.`,
+  );
+}
+
 export function webhookHandlerError(error: Error, id: string, type: string) {
   logger.error(
     `❗️[Error]: Webhook handler for  Stripe event [${id}] of type [${type}] failed:`,

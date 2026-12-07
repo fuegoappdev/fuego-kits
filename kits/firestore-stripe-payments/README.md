@@ -117,8 +117,7 @@ never the API key or the signing secret.
    extension listed: `product.*`, `price.*`, `checkout.session.completed`,
    `customer.subscription.*`, `payment_intent.processing`, `.succeeded`,
    `.canceled` and `.payment_failed`, and optionally `tax_rate.created`,
-   `tax_rate.updated` and the `invoice.*` events but `invoice.upcoming`
-   (see below).
+   `tax_rate.updated` and the `invoice.*` events.
 2. Put the endpoint's signing secret in `STRIPE_WEBHOOK_SECRET` and deploy
    again.
 
@@ -148,14 +147,13 @@ both secrets included, and the functions keep the extension's region.
   `handleWebhookEvents` URL (Stripe lets you edit an endpoint's URL; its API
   version stays). A second endpoint works too, but create it with the API
   version of the old one: the kit reads events in the shape of Stripe's API
-  version `2022-11-15`. In the same step, remove `invoice.upcoming` from the
-  endpoint's events: the kit answers 500 to every event that fails, and Stripe
-  retries failing events for days and may disable an endpoint that keeps
-  failing. For the same reason, if the Stripe account also serves customers
-  that have no document in `CUSTOMERS_COLLECTION` (created by another system
-  or in the Dashboard), their subscription, invoice and payment events fail
-  too: send the kit only the events it should handle, or watch the
-  endpoint's failures in the Stripe Dashboard.
+  version `2022-11-15`. The kit answers 500 to an event that fails, and
+  Stripe retries failing events for days and may disable an endpoint that
+  keeps failing: watch the endpoint's failures in the Stripe Dashboard after
+  the switch. If the Stripe account also serves customers that have no
+  document in `CUSTOMERS_COLLECTION` (created by another system or in the
+  Dashboard), their subscription, invoice and payment events are
+  acknowledged and ignored, as the extension did.
 - **The callable's name changes.** An app that calls
   `ext-<instance>-createPortalLink` must call `kit-<instance>-createPortalLink`
   (in the kit's region). An app that only writes `checkout_sessions`
@@ -191,12 +189,12 @@ both secrets included, and the functions keep the extension's region.
 - The Stripe client and the custom events channel start at the first call
   instead of when the functions load.
 - **A webhook event that fails answers 500**, so Stripe sends it again (for
-  up to three days in live mode): a Firestore or Stripe error, or an event for
-  a Stripe customer with no customer document. The extension answered 200 and
-  the event was lost. A bad signature still answers 401, and an event type the
-  kit does not handle 200. `invoice.upcoming` events carry no invoice id, so
-  the kit cannot store them and they fail every time: leave them out of the
-  endpoint's events (the extension listed them, and dropped them silently).
+  up to three days in live mode): a Firestore or Stripe error, for example.
+  The extension answered 200 and the event was lost. A bad signature still
+  answers 401, and an event type the kit does not handle 200. Two kinds of
+  event that no retry could store answer 200, write nothing and log one line
+  with the event's type and id: `invoice.upcoming` (an upcoming invoice has
+  no id), and an event for a Stripe customer that no customer document names.
 - **Every Stripe create call carries an idempotency key**, so an event
   delivered twice creates one Stripe object: a customer is keyed
   `firebase-customer-<uid>`, and a mobile payment intent, setup intent or

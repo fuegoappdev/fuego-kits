@@ -3,7 +3,9 @@
  * Modified by Fuego, 2026: a function kit. `admin` is the kit's ../admin
  * (firebase-admin 14 has no namespaced API); the request and response types
  * of a 2nd gen HTTPS function. src/index.ts deploys this handler (the
- * extension deployed an inline copy that answered 200 on errors).
+ * extension deployed an inline copy that answered 200 on errors): a failed
+ * event answers 500, but invoice.upcoming and an event for a Stripe customer
+ * that no customer document names are acknowledged with 200, nothing written.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,6 +27,7 @@ import Stripe from 'stripe';
 import * as logs from '../logs';
 import config, { getEventChannel, stripe } from '../config';
 import {
+  CustomerNotFoundError,
   createProductRecord,
   deleteProductOrPrice,
   insertInvoiceRecord,
@@ -150,10 +153,15 @@ export const handleWebhookEvents = async (
             }
           }
           break;
+        case 'invoice.upcoming':
+          // Fuego: an upcoming invoice has no id, so there is nothing to
+          // store it under; acknowledged so that Stripe does not retry it.
+          logs.webhookEventAcknowledged(event.id, event.type, 'upcoming invoice');
+          resp.json({ received: true });
+          return;
         case 'invoice.paid':
         case 'invoice.payment_succeeded':
         case 'invoice.payment_failed':
-        case 'invoice.upcoming':
         case 'invoice.marked_uncollectible':
         case 'invoice.payment_action_required':
           const invoice = event.data.object as Stripe.Invoice;
@@ -183,6 +191,17 @@ export const handleWebhookEvents = async (
 
       logs.webhookHandlerSucceeded(event.id, event.type);
     } catch (error) {
+      if (error instanceof CustomerNotFoundError) {
+        // Fuego: a customer of another system (or the Dashboard) that has no
+        // customer document; acknowledged so that Stripe does not retry it.
+        logs.webhookEventAcknowledged(
+          event.id,
+          event.type,
+          'no customer document',
+        );
+        resp.json({ received: true });
+        return;
+      }
       logs.webhookHandlerError(error, event.id, event.type);
       resp.status(500).json({
         error: 'Webhook handler failed. View function logs in Firebase.',

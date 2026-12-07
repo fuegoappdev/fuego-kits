@@ -441,12 +441,22 @@ describe("processing errors", () => {
     // The extension answered 200 here, so Stripe never sent a failed event again.
     const failed = { error: "Webhook handler failed. View function logs in Firebase." };
 
-    it("an event for a Stripe customer with no customer document answers 500, so Stripe sends it again", async () => {
-        const res = await deliver("payment_intent.succeeded", paymentIntent({ customer: "cus_unknown" }));
+    it("a customer lookup that finds two customer documents answers 500", async () => {
+        seedCustomer();
+        h.state.db.seed("customers/uid_2", { stripeId: "cus_1" });
+        const res = await deliver("payment_intent.succeeded", paymentIntent());
         expect(res.statusCode).toBe(500);
         expect(JSON.parse(res._getData())).toEqual(failed);
         expect(h.state.db.writes).toEqual([]);
         expect(h.state.logs.some((l) => l.includes("User not found!"))).toBe(true);
+    });
+
+    it("a payment with no Stripe customer answers 500", async () => {
+        seedCustomer();
+        const res = await deliver("payment_intent.succeeded", paymentIntent({ customer: null }));
+        expect(res.statusCode).toBe(500);
+        expect(JSON.parse(res._getData())).toEqual(failed);
+        expect(h.state.db.writes).toEqual([]);
     });
 
     it("a Firestore failure answers 500, so Stripe sends it again", async () => {
@@ -466,18 +476,58 @@ describe("processing errors", () => {
         expect(JSON.parse(res._getData())).toEqual(failed);
     });
 
-    it("invoice.upcoming, which has no id, fails and answers 500, so Stripe sends it again", async () => {
-        seedCustomer();
-        const res = await deliver("invoice.upcoming", invoice({ id: undefined }));
-        expect(res.statusCode).toBe(500);
-        expect(JSON.parse(res._getData())).toEqual(failed);
-        expect(h.state.db.writes).toEqual([]);
-    });
-
     it("an error is not published as a custom event", async () => {
         setInstanceEnv({ EVENTARC_CHANNEL: "projects/p/locations/us-central1/channels/firebase" });
-        await deliver("payment_intent.succeeded", paymentIntent({ customer: "cus_unknown" }));
+        h.state.db.failWith = new Error("unavailable");
+        await deliver("product.created", product());
         expect(h.state.published).toEqual([]);
+    });
+});
+
+describe("events acknowledged without changes", () => {
+    // Fix 1 answered 500 to these, which Stripe would retry for days although
+    // a retry could never succeed; they answer 200 and write nothing.
+    const acknowledged = (reason: string) => (l: string) => l.includes("acknowledged without changes") && l.includes(reason);
+
+    /** Exactly one acknowledgement line, naming the event and nothing personal. */
+    function expectOneAcknowledgement(type: string, reason: string) {
+        const lines = h.state.logs.filter(acknowledged(reason));
+        expect(lines).toEqual([expect.stringContaining(`[evt_1] of type [${type}]`)]);
+        const all = h.state.logs.join("\n");
+        expect(all).not.toMatch(/cus_/);
+        expect(all).not.toContain("ada@example.com");
+        expect(all).not.toContain("Ada Lovelace");
+        expect(h.state.logs.some((l) => l.includes("failed"))).toBe(false);
+    }
+
+    it("invoice.upcoming, which has no id to store it under", async () => {
+        seedCustomer();
+        setInstanceEnv({ EVENTARC_CHANNEL: "projects/p/locations/us-central1/channels/firebase" });
+        const res = await deliver("invoice.upcoming", invoice({ id: undefined }));
+        expect(res.statusCode).toBe(200);
+        expect(JSON.parse(res._getData())).toEqual(received);
+        expect(h.state.db.writes).toEqual([]);
+        expect(stripe().calls).toEqual([]);
+        expect(h.state.published).toEqual([]);
+        expectOneAcknowledgement("invoice.upcoming", "an upcoming invoice has no id");
+    });
+
+    it.each([
+        ["payment_intent.succeeded", () => paymentIntent({ customer: "cus_unknown" })],
+        ["customer.subscription.updated", () => subscription({ customer: "cus_unknown" })],
+        ["invoice.paid", () => invoice({ customer: "cus_unknown" })],
+        ["checkout.session.completed", () => checkoutSession({ customer: "cus_unknown" })],
+    ])("%s for a Stripe customer that no customer document names", async (type, object) => {
+        seedCustomer();
+        setInstanceEnv({ EVENTARC_CHANNEL: "projects/p/locations/us-central1/channels/firebase" });
+        const res = await deliver(type, object());
+        expect(res.statusCode).toBe(200);
+        expect(JSON.parse(res._getData())).toEqual(received);
+        expect(h.state.db.writes).toEqual([]);
+        expect(h.state.auth.claimWrites).toEqual([]);
+        expect(stripe().calls).toEqual([]);
+        expect(h.state.published).toEqual([]);
+        expectOneAcknowledgement(type, "no customer document names its Stripe customer");
     });
 });
 
