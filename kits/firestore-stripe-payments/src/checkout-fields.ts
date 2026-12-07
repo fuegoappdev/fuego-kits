@@ -23,8 +23,9 @@
 //   never `price_data`;
 // - every price named (by `price` or a line item) exists and is active;
 // - a web subscription with a trial collects a payment method
-//   (`payment_method_collection` stays `always`), and its length is the one
-//   set on every recurring price named (`recurring.trial_period_days`);
+//   (`payment_method_collection` stays `always`), and the trial lasts a whole
+//   number of days, at most the instance's MAX_CLIENT_TRIAL_DAYS (0, the
+//   default, accepts no trial_period_days);
 // - a mobile checkout takes no line items and no trial.
 
 import type Stripe from 'stripe';
@@ -55,11 +56,20 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 const isPositiveInteger = (v: unknown) =>
   typeof v === 'number' && Number.isInteger(v) && v > 0;
 
+/** The instance's settings the checks read. */
+export interface CheckoutLimits {
+  /** MAX_CLIENT_TRIAL_DAYS: the longest trial a web subscription may ask for. */
+  maxTrialDays: number;
+}
+
 /**
  * The checks that need no Stripe call. Returns the reason the document is
  * refused, or null.
  */
-export function checkCheckoutFields(data: CheckoutFields): string | null {
+export function checkCheckoutFields(
+  data: CheckoutFields,
+  limits: CheckoutLimits,
+): string | null {
   const client = data.client ?? 'web';
   const mode = data.mode ?? 'subscription';
 
@@ -105,6 +115,17 @@ export function checkCheckoutFields(data: CheckoutFields): string | null {
     ) {
       return "A trial needs payment_method_collection 'always'.";
     }
+    if (client === 'web' && mode === 'subscription') {
+      if (limits.maxTrialDays <= 0) {
+        return 'trial_period_days is not accepted (MAX_CLIENT_TRIAL_DAYS is 0).';
+      }
+      if (!isPositiveInteger(data.trial_period_days)) {
+        return 'trial_period_days must be a positive whole number.';
+      }
+      if ((data.trial_period_days as number) > limits.maxTrialDays) {
+        return `trial_period_days must be at most ${limits.maxTrialDays} (MAX_CLIENT_TRIAL_DAYS).`;
+      }
+    }
   }
   return null;
 }
@@ -138,7 +159,6 @@ export async function checkCheckoutPrices(
   data: CheckoutFields,
   prices: Pick<Stripe.PricesResource, 'retrieve'>,
 ): Promise<void> {
-  const retrieved: Stripe.Price[] = [];
   for (const id of namedPrices(data)) {
     let price: Stripe.Price;
     try {
@@ -150,32 +170,6 @@ export async function checkCheckoutPrices(
       throw error;
     }
     if (!price.active) throw new Error(`Price ${id} is not active.`);
-    retrieved.push(price);
   }
-  checkTrialLength(data, retrieved);
 }
 
-/**
- * A web subscription's trial must be the one set on its recurring prices:
- * the client may ask for it, not choose its length.
- */
-function checkTrialLength(data: CheckoutFields, prices: Stripe.Price[]): void {
-  const trial = data.trial_period_days;
-  if (trial === undefined || trial === null) return;
-  if ((data.client ?? 'web') !== 'web') return;
-  if ((data.mode ?? 'subscription') !== 'subscription') return;
-  for (const price of prices) {
-    if (!price.recurring) continue;
-    const set = price.recurring.trial_period_days ?? null;
-    if (set === null) {
-      throw new Error(
-        `Price ${price.id} sets no trial: leave out trial_period_days.`,
-      );
-    }
-    if (Number(trial) !== set) {
-      throw new Error(
-        `trial_period_days must be ${set}, the trial set on price ${price.id}.`,
-      );
-    }
-  }
-}

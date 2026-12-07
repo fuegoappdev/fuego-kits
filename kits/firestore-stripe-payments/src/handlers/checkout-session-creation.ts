@@ -5,7 +5,7 @@
  * 2nd gen Firestore event, passed in by src/index.ts. The mobile creates
  * carry the checkout document's id as their idempotency key, as the web
  * checkout session already did. The document's fields are checked first
- * (../checkout-fields.ts).
+ * (../checkout-fields.ts, with the instance's MAX_CLIENT_TRIAL_DAYS).
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -75,7 +75,9 @@ export const handleCheckoutSessionCreation = async (
 
     // Fuego: the client wrote these fields; check them before anything is
     // created in Stripe, the customer included.
-    const refused = checkCheckoutFields(snap.data());
+    const refused = checkCheckoutFields(snap.data(), {
+      maxTrialDays: config.maxClientTrialDays,
+    });
     if (refused) throw new Error(refused);
     await checkCheckoutPrices(snap.data(), stripe.prices);
 

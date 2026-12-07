@@ -93,6 +93,7 @@ never the API key or the signing secret.
 | `STRIPE_WEBHOOK_SECRET` | (none) | A secret: the signing secret of your Stripe webhook (`whsec_…`), set after the webhook exists. |
 | `CREATE_CHECKOUT_SESSION_MIN_INSTANCES` | `0` | Instances of `createCheckoutSession` kept warm (0 or 1 is usual). Warm instances are billed. |
 | `DATABASE_REGION` | (empty) | Added by the kit. Where the `(default)` Firestore database is located (`nam5`, `eur3`, `europe-west1`…). Empty deploys the Firestore functions in the region chosen for the kit. Set it when a deploy says the Firestore triggers must run in a region allowed for the database: `nam5` and `nam7` deploy to `us-central1`, `eur3` to `europe-west1`. |
+| `MAX_CLIENT_TRIAL_DAYS` | `0` | Added by the kit. The longest trial, in days, a web subscription checkout document may ask for with `trial_period_days`. `0` accepts none: a checkout document that sets `trial_period_days` gets an error. |
 
 ## What gets created
 
@@ -184,6 +185,9 @@ both secrets included, and the functions keep the extension's region.
   `0` or `1` carry over.
 - `DATABASE_REGION` is new (see Settings). Empty, the functions deploy where
   the extension's did.
+- `MAX_CLIENT_TRIAL_DAYS` is new (see Settings). If your app writes
+  `trial_period_days` in its checkout documents, set it to the longest trial
+  you offer before you switch: at `0` those checkouts get an error.
 - The Stripe client and the custom events channel start at the first call
   instead of when the functions load.
 - **A webhook event that fails answers 500**, so Stripe sends it again (for
@@ -210,9 +214,9 @@ both secrets included, and the functions keep the extension's region.
   - every price named, by `price` or by a line item, must exist and be
     active;
   - a web subscription with `trial_period_days` must keep
-    `payment_method_collection` at `always`, its default, and the trial's
-    length must match the one set on the price in Stripe (on each recurring
-    price of the line items);
+    `payment_method_collection` at `always`, its default, and the trial must
+    be a whole number of days no longer than `MAX_CLIENT_TRIAL_DAYS` (`0`,
+    the default, accepts no `trial_period_days`);
   - a mobile checkout takes neither `line_items` nor `trial_period_days` (a
     mobile trial never completed in the extension).
 

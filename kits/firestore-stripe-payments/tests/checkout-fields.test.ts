@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { checkCheckoutFields, checkCheckoutPrices, namedPrices } from "../src/checkout-fields";
 
 const ok = null;
+/** MAX_CLIENT_TRIAL_DAYS of the instance in these cases. */
+const limits = { maxTrialDays: 30 };
 
 describe("checkCheckoutFields", () => {
     it.each([
@@ -16,6 +18,8 @@ describe("checkCheckoutFields", () => {
             ok,
         ],
         ["a web trial that collects a payment method", { price: "price_1", trial_period_days: 7 }, ok],
+        ["a web trial of MAX_CLIENT_TRIAL_DAYS", { price: "price_1", trial_period_days: 30 }, ok],
+        ["a trial in a web payment, which is not sent", { mode: "payment", price: "price_1", trial_period_days: 365 }, ok],
         ["a web trial with payment_method_collection always", { price: "price_1", trial_period_days: 7, payment_method_collection: "always" }, ok],
         ["payment_method_collection if_required without a trial", { price: "price_1", payment_method_collection: "if_required" }, ok],
         ["a trial of null", { price: "price_1", trial_period_days: null, payment_method_collection: "if_required" }, ok],
@@ -37,8 +41,19 @@ describe("checkCheckoutFields", () => {
         ["a quantity of 0", { price: "price_1", quantity: 0 }, "quantity must be a positive whole number."],
         ["a web trial with payment_method_collection if_required", { price: "price_1", trial_period_days: 7, payment_method_collection: "if_required" }, "A trial needs payment_method_collection 'always'."],
         ["a mobile trial", { client: "mobile", mode: "subscription", price: "price_1", trial_period_days: 7 }, "trial_period_days is not supported with client 'mobile'."],
+        ["a web trial longer than MAX_CLIENT_TRIAL_DAYS", { price: "price_1", trial_period_days: 31 }, "trial_period_days must be at most 30 (MAX_CLIENT_TRIAL_DAYS)."],
+        ["a web trial of 0 days", { price: "price_1", trial_period_days: 0 }, "trial_period_days must be a positive whole number."],
+        ["a fractional web trial", { price: "price_1", trial_period_days: 1.5 }, "trial_period_days must be a positive whole number."],
+        ["a web trial given as text", { price: "price_1", trial_period_days: "7" }, "trial_period_days must be a positive whole number."],
     ])("%s", (_name, data, expected) => {
-        expect(checkCheckoutFields(data)).toBe(expected);
+        expect(checkCheckoutFields(data, limits)).toBe(expected);
+    });
+
+    it("accepts no trial while MAX_CLIENT_TRIAL_DAYS is 0, the default", () => {
+        const none = { maxTrialDays: 0 };
+        expect(checkCheckoutFields({ price: "price_1", trial_period_days: 1 }, none)).toBe("trial_period_days is not accepted (MAX_CLIENT_TRIAL_DAYS is 0).");
+        expect(checkCheckoutFields({ price: "price_1" }, none)).toBe(ok);
+        expect(checkCheckoutFields({ price: "price_1", trial_period_days: null }, none)).toBe(ok);
     });
 });
 
@@ -56,7 +71,7 @@ describe("namedPrices", () => {
 });
 
 describe("checkCheckoutPrices", () => {
-    type P = { active: boolean; recurring?: { trial_period_days: number | null } | null };
+    type P = { active: boolean };
     const prices = (byId: Record<string, P | Error>) => ({
         retrieve: async (id: string) => {
             const p = byId[id];
@@ -84,41 +99,5 @@ describe("checkCheckoutPrices", () => {
         await expect(checkCheckoutPrices({ price: "price_1" }, prices({ price_1: new Error("Invalid API Key provided") }) as never)).rejects.toThrow(
             "Invalid API Key provided",
         );
-    });
-
-    describe("the length of a web trial", () => {
-        const monthly = (trial: number | null): P => ({ active: true, recurring: { trial_period_days: trial } });
-        const once: P = { active: true, recurring: null };
-
-        it("may be the one set on the price", async () => {
-            await expect(checkCheckoutPrices({ price: "price_1", trial_period_days: 14 }, prices({ price_1: monthly(14) }) as never)).resolves.toBeUndefined();
-        });
-
-        it("may not be another", async () => {
-            await expect(checkCheckoutPrices({ price: "price_1", trial_period_days: 365 }, prices({ price_1: monthly(14) }) as never)).rejects.toThrow(
-                "trial_period_days must be 14, the trial set on price price_1.",
-            );
-        });
-
-        it("may not be asked of a price that sets none", async () => {
-            await expect(checkCheckoutPrices({ price: "price_1", trial_period_days: 7 }, prices({ price_1: monthly(null) }) as never)).rejects.toThrow(
-                "Price price_1 sets no trial: leave out trial_period_days.",
-            );
-        });
-
-        it("must match every recurring price of the line items; one-time prices do not count", async () => {
-            const data = { line_items: [{ price: "price_1" }, { price: "price_fee" }, { price: "price_2" }], trial_period_days: 14 };
-            await expect(checkCheckoutPrices(data, prices({ price_1: monthly(14), price_fee: once, price_2: monthly(14) }) as never)).resolves.toBeUndefined();
-            await expect(checkCheckoutPrices(data, prices({ price_1: monthly(14), price_fee: once, price_2: monthly(30) }) as never)).rejects.toThrow(
-                "trial_period_days must be 30, the trial set on price price_2.",
-            );
-        });
-
-        it("is not checked without a trial, nor outside a web subscription", async () => {
-            const byId = prices({ price_1: monthly(null) }) as never;
-            await expect(checkCheckoutPrices({ price: "price_1" }, byId)).resolves.toBeUndefined();
-            await expect(checkCheckoutPrices({ price: "price_1", trial_period_days: null }, byId)).resolves.toBeUndefined();
-            await expect(checkCheckoutPrices({ price: "price_1", mode: "payment", trial_period_days: 7 }, byId)).resolves.toBeUndefined();
-        });
     });
 });

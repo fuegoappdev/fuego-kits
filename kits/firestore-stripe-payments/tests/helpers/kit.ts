@@ -42,6 +42,7 @@ export function setInstanceEnv(overrides: Record<string, string | undefined> = {
         STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
         CREATE_CHECKOUT_SESSION_MIN_INSTANCES: "0",
         DATABASE_REGION: "",
+        MAX_CLIENT_TRIAL_DAYS: "0",
         EVENTARC_CHANNEL: undefined,
         EXT_SELECTED_EVENTS: undefined,
         ...overrides,

@@ -122,6 +122,15 @@ export const DATABASE_REGION = defineString('DATABASE_REGION', {
   input: { text: { example: 'nam5' } },
 });
 
+// Not a param of the extension. A checkout document is written by the
+// client; this bounds the trial it may ask for (src/checkout-fields.ts).
+export const MAX_CLIENT_TRIAL_DAYS = defineInt('MAX_CLIENT_TRIAL_DAYS', {
+  label: 'Longest trial a checkout may ask for (days)',
+  description:
+    'The most days a web subscription checkout document may set in trial_period_days. 0 (the default) accepts no trial_period_days: a checkout document that sets it gets an error. A trial also needs payment_method_collection "always", the default.',
+  default: 0,
+});
+
 export interface ExtensionConfig {
   stripeSecretKey: string;
   stripeWebhookSecret?: string;
@@ -131,6 +140,7 @@ export interface ExtensionConfig {
   syncUsersOnCreate: boolean;
   autoDeleteUsers: boolean;
   minCheckoutInstances: number;
+  maxClientTrialDays: number;
 }
 
 // The extension's config object, same keys, each read from its param when a
@@ -159,6 +169,9 @@ const config: ExtensionConfig = {
   },
   get minCheckoutInstances() {
     return CREATE_CHECKOUT_SESSION_MIN_INSTANCES.value();
+  },
+  get maxClientTrialDays() {
+    return MAX_CLIENT_TRIAL_DAYS.value();
   },
 };
 

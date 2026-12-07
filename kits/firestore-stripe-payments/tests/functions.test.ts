@@ -226,9 +226,8 @@ describe("createCheckoutSession, web", () => {
     });
 
     it("passes the client's line items, trial and session options as they are", async () => {
-        stripe().when("prices.retrieve", (id: string) =>
-            id === "price_setup" ? price({ id, type: "one_time", recurring: null }) : price({ id, recurring: { interval: "month", interval_count: 1, trial_period_days: 30 } }),
-        );
+        setInstanceEnv({ MAX_CLIENT_TRIAL_DAYS: "30" });
+        stripe().when("prices.retrieve", (id: string) => (id === "price_setup" ? price({ id, type: "one_time", recurring: null }) : price({ id })));
         stripe().when("checkout.sessions.create", () => session);
         const line_items = [
             { price: "price_monthly", quantity: 2, tax_rates: ["txr_1"] },
@@ -336,10 +335,17 @@ describe("createCheckoutSession, web", () => {
         expect(h.state.db.plainWrites()[0]!.data).toEqual({ error: { message: "A trial needs payment_method_collection 'always'." } });
     });
 
-    it("a trial longer than the one set on the price is refused", async () => {
+    it("a trial is refused while MAX_CLIENT_TRIAL_DAYS is 0, the default", async () => {
+        await createCheckout({ price: "price_monthly", trial_period_days: 14, ...urls });
+        expect(stripe().calls).toEqual([]);
+        expect(h.state.db.plainWrites()[0]!.data).toEqual({ error: { message: "trial_period_days is not accepted (MAX_CLIENT_TRIAL_DAYS is 0)." } });
+    });
+
+    it("a trial longer than MAX_CLIENT_TRIAL_DAYS is refused", async () => {
+        setInstanceEnv({ MAX_CLIENT_TRIAL_DAYS: "14" });
         await createCheckout({ price: "price_monthly", trial_period_days: 365, ...urls });
-        expect(sent()).toEqual([]);
-        expect(h.state.db.plainWrites()[0]!.data).toEqual({ error: { message: "Price price_monthly sets no trial: leave out trial_period_days." } });
+        expect(stripe().calls).toEqual([]);
+        expect(h.state.db.plainWrites()[0]!.data).toEqual({ error: { message: "trial_period_days must be at most 14 (MAX_CLIENT_TRIAL_DAYS)." } });
     });
 
     it("a price that does not exist is refused", async () => {

@@ -32,7 +32,10 @@ it("declares the extension's params, carried over unchanged", () => {
             manifest().params.filter((p) => p.name !== MIN_INSTANCES),
             {
                 notPorted: { LOCATION: "a migration turns it into the functions' region (FUNCTION_DEFAULT_REGION, setGlobalOptions)" },
-                added: { DATABASE_REGION: "a 2nd gen Firestore trigger must run in a region allowed for the database; empty keeps the extension's placement" },
+                added: {
+                    DATABASE_REGION: "a 2nd gen Firestore trigger must run in a region allowed for the database; empty keeps the extension's placement",
+                    MAX_CLIENT_TRIAL_DAYS: "bounds the trial a checkout document may ask for; the extension sent any",
+                },
             },
         ),
     ).toEqual([]);
