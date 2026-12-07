@@ -58,6 +58,12 @@ test('updateSource moves the version, the status and the extra versions', () => 
     assert.match(changes.join('\n'), /preview → available/);
 });
 
+test('updateSource keeps the fields it does not manage, migrationNotes included', () => {
+    const source = { id: 'shorten', package: '@x/shorten', version: '0.2.7-rc.0', status: 'preview', replaces: ['firebase/x'], migrationNotes: ['Remove the extension function.'] };
+    const { source: next } = updateSource(source, packument(kit('0.2.7-rc.0'), kit('0.2.7-rc.1')));
+    assert.deepEqual(next, { ...source, version: '0.2.7-rc.1', versions: ['0.2.7-rc.0'] });
+});
+
 test('updateSource leaves pinned and announced-only kits alone', () => {
     const pinned = { id: 'p', package: '@x/p', version: '1.0.0', status: 'available', autoUpdate: false };
     assert.deepEqual(updateSource(pinned, packument(kit('1.0.0'), kit('2.0.0'))), { source: pinned, changes: [], warnings: [] });

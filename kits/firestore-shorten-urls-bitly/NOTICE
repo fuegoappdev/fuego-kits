@@ -1,0 +1,22 @@
+Shorten URLs in Firestore (Bitly), a Fuego function kit
+Copyright 2026 Fuego
+
+This kit is a port of the Firebase Extension "Shorten URLs in Firestore"
+(firestore-shorten-urls-bitly), version 0.2.7:
+
+  Repository: https://github.com/firebase/extensions
+  Directory:  firestore-shorten-urls-bitly
+  Commit:     e429ae7d1a89d7bdb7ef1f7af5bff751d90d2744
+  Copyright 2019 Google LLC (src/events.ts: Copyright 2026 Google LLC)
+  Licensed under the Apache License, Version 2.0
+
+Original authors: Firebase (https://firebase.google.com), with contributions
+by Chris Bianca (https://github.com/chrisbianca), Kevin Cheung
+(https://github.com/kevinthecheung) and Invertase
+(https://github.com/invertase).
+
+The files of src/ derived from the extension keep Google's copyright and
+licence header; each file Fuego changed says so under it. The changes are
+listed under "What changed from the extension" in README.md.
+tests/fixtures/extension.yaml is an unmodified copy of the extension's
+extension.yaml.

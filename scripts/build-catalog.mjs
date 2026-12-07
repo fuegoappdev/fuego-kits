@@ -24,7 +24,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFi
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describeFunctions, GENERATOR_REVISION, SCHEMA_VERSION, validateCatalog } from './lib/catalog.mjs';
+import { describeFunctions, GENERATOR_REVISION, migrationNotesOf, SCHEMA_VERSION, validateCatalog } from './lib/catalog.mjs';
 import { formatSources } from './lib/format.mjs';
 import { isPrerelease, newestFirst } from './lib/semver.mjs';
 import { fetchPackument, registryURL, statusOf } from './lib/versions.mjs';
@@ -175,6 +175,7 @@ function kitFields(source, version, status, pkg, integrity) {
         categories: source.categories ?? [],
         icon: source.icon,
         replaces: source.replaces ?? [],
+        migrationNotes: migrationNotesOf(source),
         node: pkg.engines?.node
     };
 }

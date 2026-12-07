@@ -1,0 +1,322 @@
+{
+  "functions": [
+    {
+      "name": "deletePrefixPage",
+      "trigger": "taskQueue"
+    },
+    {
+      "name": "onDeleted",
+      "trigger": "firestore",
+      "eventType": "google.cloud.firestore.document.v1.deleted",
+      "resource": "{{ params.COLLECTION_PATH }}/{documentId}"
+    },
+    {
+      "name": "onUpdated",
+      "trigger": "firestore",
+      "eventType": "google.cloud.firestore.document.v1.updated",
+      "resource": "{{ params.COLLECTION_PATH }}/{documentId}"
+    }
+  ],
+  "params": [
+    {
+      "name": "COLLECTION_PATH",
+      "label": "Collection path",
+      "description": "The collection whose deleted documents take their files with them. Wildcards stand for any id, for example `users/{uid}/posts`. Do not add the document id: `{documentId}` is added for you.",
+      "type": "string"
+    },
+    {
+      "name": "DATABASE",
+      "label": "Firestore database",
+      "description": "The id of the Firestore database that holds the collection.",
+      "type": "string",
+      "default": "(default)"
+    },
+    {
+      "name": "DATABASE_REGION",
+      "label": "Firestore database location",
+      "description": "Where the Firestore database is located (see the Firestore page of the Google Cloud console). The function deploys to the Cloud Run region of this location.",
+      "input": {
+        "select": {
+          "options": [
+            {
+              "label": "Multi-region (Europe - Belgium and Netherlands)",
+              "value": "eur3"
+            },
+            {
+              "label": "Multi-region (United States)",
+              "value": "nam5"
+            },
+            {
+              "label": "Multi-region (Iowa, North Virginia, and Oklahoma)",
+              "value": "nam7"
+            },
+            {
+              "label": "Iowa (us-central1)",
+              "value": "us-central1"
+            },
+            {
+              "label": "Oregon (us-west1)",
+              "value": "us-west1"
+            },
+            {
+              "label": "Los Angeles (us-west2)",
+              "value": "us-west2"
+            },
+            {
+              "label": "Salt Lake City (us-west3)",
+              "value": "us-west3"
+            },
+            {
+              "label": "Las Vegas (us-west4)",
+              "value": "us-west4"
+            },
+            {
+              "label": "South Carolina (us-east1)",
+              "value": "us-east1"
+            },
+            {
+              "label": "Northern Virginia (us-east4)",
+              "value": "us-east4"
+            },
+            {
+              "label": "Columbus (us-east5)",
+              "value": "us-east5"
+            },
+            {
+              "label": "Dallas (us-south1)",
+              "value": "us-south1"
+            },
+            {
+              "label": "Montreal (northamerica-northeast1)",
+              "value": "northamerica-northeast1"
+            },
+            {
+              "label": "Toronto (northamerica-northeast2)",
+              "value": "northamerica-northeast2"
+            },
+            {
+              "label": "Queretaro (northamerica-south1)",
+              "value": "northamerica-south1"
+            },
+            {
+              "label": "Sao Paulo (southamerica-east1)",
+              "value": "southamerica-east1"
+            },
+            {
+              "label": "Santiago (southamerica-west1)",
+              "value": "southamerica-west1"
+            },
+            {
+              "label": "Belgium (europe-west1)",
+              "value": "europe-west1"
+            },
+            {
+              "label": "London (europe-west2)",
+              "value": "europe-west2"
+            },
+            {
+              "label": "Frankfurt (europe-west3)",
+              "value": "europe-west3"
+            },
+            {
+              "label": "Netherlands (europe-west4)",
+              "value": "europe-west4"
+            },
+            {
+              "label": "Zurich (europe-west6)",
+              "value": "europe-west6"
+            },
+            {
+              "label": "Milan (europe-west8)",
+              "value": "europe-west8"
+            },
+            {
+              "label": "Paris (europe-west9)",
+              "value": "europe-west9"
+            },
+            {
+              "label": "Berlin (europe-west10)",
+              "value": "europe-west10"
+            },
+            {
+              "label": "Turin (europe-west12)",
+              "value": "europe-west12"
+            },
+            {
+              "label": "Madrid (europe-southwest1)",
+              "value": "europe-southwest1"
+            },
+            {
+              "label": "Finland (europe-north1)",
+              "value": "europe-north1"
+            },
+            {
+              "label": "Stockholm (europe-north2)",
+              "value": "europe-north2"
+            },
+            {
+              "label": "Warsaw (europe-central2)",
+              "value": "europe-central2"
+            },
+            {
+              "label": "Doha (me-central1)",
+              "value": "me-central1"
+            },
+            {
+              "label": "Dammam (me-central2)",
+              "value": "me-central2"
+            },
+            {
+              "label": "Tel Aviv (me-west1)",
+              "value": "me-west1"
+            },
+            {
+              "label": "Mumbai (asia-south1)",
+              "value": "asia-south1"
+            },
+            {
+              "label": "Delhi (asia-south2)",
+              "value": "asia-south2"
+            },
+            {
+              "label": "Singapore (asia-southeast1)",
+              "value": "asia-southeast1"
+            },
+            {
+              "label": "Jakarta (asia-southeast2)",
+              "value": "asia-southeast2"
+            },
+            {
+              "label": "Taiwan (asia-east1)",
+              "value": "asia-east1"
+            },
+            {
+              "label": "Hong Kong (asia-east2)",
+              "value": "asia-east2"
+            },
+            {
+              "label": "Tokyo (asia-northeast1)",
+              "value": "asia-northeast1"
+            },
+            {
+              "label": "Osaka (asia-northeast2)",
+              "value": "asia-northeast2"
+            },
+            {
+              "label": "Seoul (asia-northeast3)",
+              "value": "asia-northeast3"
+            },
+            {
+              "label": "Sydney (australia-southeast1)",
+              "value": "australia-southeast1"
+            },
+            {
+              "label": "Melbourne (australia-southeast2)",
+              "value": "australia-southeast2"
+            },
+            {
+              "label": "Johannesburg (africa-south1)",
+              "value": "africa-south1"
+            }
+          ]
+        }
+      },
+      "type": "string"
+    },
+    {
+      "name": "BUCKET",
+      "label": "Cloud Storage bucket",
+      "description": "The bucket the files are deleted from. A reference to any other bucket is left alone.",
+      "input": {
+        "resource": {
+          "type": "storage.googleapis.com/Bucket"
+        }
+      },
+      "type": "string",
+      "default": "{{ params.STORAGE_BUCKET }}"
+    },
+    {
+      "name": "FILE_FIELDS",
+      "label": "File fields",
+      "description": "The document fields that point to files, for example `photo`, `gallery` or `images.cover`. A field may hold one reference or an array of them: `gs://bucket/path`, a Firebase download URL, a `storage.googleapis.com` URL or a bare path such as `posts/p1/photo.png`. Empty: none.",
+      "type": "list",
+      "default": []
+    },
+    {
+      "name": "PREFIX_TEMPLATE",
+      "label": "Folder of each document",
+      "description": "Also delete every file under this folder, built from the document's path, for example `posts/{documentId}/`. It must end with `/` and hold `{documentId}`; other wildcards come from the collection path. Empty: no folder.",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "name": "ALLOWED_PREFIX",
+      "label": "Only inside this folder",
+      "description": "Files outside this folder are never deleted, whatever the document says, for example `uploads/`. Empty: the whole bucket.",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "name": "ON_UPDATE",
+      "label": "Also on updates",
+      "description": "Yes: when an update removes a reference from the file fields, delete that file too. The update function is deployed either way and runs (briefly) on every update of the collection: that is one invocation per update, billed even when this is No.",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "name": "MODE",
+      "label": "Mode",
+      "description": "Simulate logs the files it would delete and deletes nothing. Enforce deletes them. Turn on the bucket's soft delete before you switch to Enforce.",
+      "input": {
+        "select": {
+          "options": [
+            {
+              "label": "Simulate: log what would change, change nothing",
+              "value": "simulate"
+            },
+            {
+              "label": "Enforce: make the changes",
+              "value": "enforce"
+            }
+          ]
+        }
+      },
+      "type": "string",
+      "default": "simulate"
+    },
+    {
+      "name": "MAX_OBJECTS_PER_DOCUMENT",
+      "label": "Most files per document",
+      "description": "A deleted document removes at most this many files, its references and its folder together. Past it the kit stops with an error in the logs and the rest stay.",
+      "input": {
+        "text": {
+          "validationRegex": "^[1-9][0-9]{0,6}$",
+          "validationErrorMessage": "Enter a whole number, 1 or more."
+        }
+      },
+      "type": "int",
+      "default": 1000
+    }
+  ],
+  "roles": [
+    "roles/storage.objectUser",
+    "roles/cloudtasks.enqueuer",
+    "roles/eventarc.eventReceiver",
+    "roles/run.invoker"
+  ],
+  "apis": [
+    {
+      "api": "firestore.googleapis.com",
+      "reason": "Delivers the deleted (and updated) documents of the watched collection."
+    },
+    {
+      "api": "storage.googleapis.com",
+      "reason": "Lists and deletes the files of the bucket."
+    },
+    {
+      "api": "cloudtasks.googleapis.com",
+      "reason": "Needed for task queue functions"
+    }
+  ],
+  "lifecycleHooks": []
+}

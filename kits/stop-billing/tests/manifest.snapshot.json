@@ -1,0 +1,78 @@
+{
+  "functions": [
+    {
+      "name": "onBudgetAlert",
+      "trigger": "pubsub",
+      "eventType": "google.cloud.pubsub.topic.v1.messagePublished",
+      "resource": "{{ params.BUDGET_TOPIC }}"
+    }
+  ],
+  "params": [
+    {
+      "name": "BUDGET_TOPIC",
+      "label": "Budget topic",
+      "description": "The Pub/Sub topic your budget sends its notifications to. The kit creates it when it is missing; then connect the budget to it in the Billing console (Budgets & alerts, Manage notifications).",
+      "input": {
+        "text": {
+          "validationRegex": "^[a-zA-Z][a-zA-Z0-9._~%+-]{2,254}$",
+          "validationErrorMessage": "A topic name is 3 to 255 characters, starts with a letter, and uses letters, digits and - _ . ~ + %."
+        }
+      },
+      "type": "string",
+      "default": "fuego-budget-alerts"
+    },
+    {
+      "name": "MODE",
+      "label": "Mode",
+      "description": "Simulate reads the project's billing and logs that it would unlink it, and changes nothing. Enforce unlinks the billing account, which stops every paid service of the project. Start with Simulate.",
+      "input": {
+        "select": {
+          "options": [
+            {
+              "label": "Simulate (log only)",
+              "value": "simulate"
+            },
+            {
+              "label": "Enforce (unlink billing)",
+              "value": "enforce"
+            }
+          ]
+        }
+      },
+      "type": "string",
+      "default": "simulate"
+    },
+    {
+      "name": "THRESHOLD",
+      "label": "Threshold",
+      "description": "Act when the cost reaches this share of the budget amount: 1.0 at the budget, 0.8 at 80%, 1.2 at 120%. Notifications arrive hours after the cost, so a threshold under 1 leaves room for the lag.",
+      "input": {
+        "text": {
+          "validationRegex": "^ *(0*[1-9][0-9]*(\\.[0-9]+)?|0+\\.[0-9]*[1-9][0-9]*) *$",
+          "validationErrorMessage": "Enter a number above 0, such as 1.0 or 0.8."
+        }
+      },
+      "type": "string",
+      "default": "1.0"
+    },
+    {
+      "type": "secret",
+      "name": "NOTIFY_URL",
+      "label": "Notify URL",
+      "description": "An HTTPS address that gets one JSON message when the stop fires or would fire (Slack, a webhook). Enter none to send nothing. Stored in Secret Manager."
+    }
+  ],
+  "roles": [
+    "roles/billing.projectManager",
+    "roles/browser",
+    "roles/eventarc.eventReceiver",
+    "roles/run.invoker"
+  ],
+  "apis": [
+    {
+      "api": "cloudbilling.googleapis.com",
+      "reason": "Reads whether billing is on for the project and unlinks the billing account."
+    }
+  ],
+  "lifecycleHooks": []
+}

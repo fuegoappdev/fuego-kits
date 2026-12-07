@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { describeFunctions, triggerKind, validateCatalog } from './lib/catalog.mjs';
+import { describeFunctions, MAX_MIGRATION_NOTE_CHARS, migrationNotesOf, triggerKind, validateCatalog } from './lib/catalog.mjs';
 
 const valid = () => ({
     schemaVersion: 1,
@@ -98,4 +98,43 @@ test('invalid versions are reported', () => {
     c.kits[0].versions = Array.from({ length: 11 }, (_, i) => ({ version: `1.2.${i + 3}`, status: 'available', integrity: i ? 'sha512-x' : 'sha512-abc' }));
     c.kits[0].versions[0].version = '1.2.3';
     assert.match(validateCatalog(c).join('\n'), /at most 10 versions/);
+});
+
+test('migration notes: up to five plain-text lines of a kit that replaces an extension', () => {
+    const c = valid();
+    c.kits[0].migrationNotes = ['Remove the extension’s function once the kit is deployed.', 'é'.repeat(MAX_MIGRATION_NOTE_CHARS)];
+    assert.deepEqual(validateCatalog(c), []);
+    c.kits[0].migrationNotes.push('🙂'.repeat(MAX_MIGRATION_NOTE_CHARS)); // counted as code points
+    assert.deepEqual(validateCatalog(c), []);
+});
+
+test('invalid migration notes are reported', () => {
+    const cases = [
+        [['a', 'b', 'c', 'd', 'e', 'f'], 'at most 5 migration notes'],
+        ['one note', 'migrationNotes must be an array'],
+        [[42], 'note 1 must be a string'],
+        [['  '], 'note 1 is empty'],
+        [[' padded'], 'leading or trailing spaces'],
+        [['x'.repeat(MAX_MIGRATION_NOTE_CHARS + 1)], 'longer than 300 characters'],
+        [['two\nlines'], 'control character or a line break'],
+        [['tab\there'], 'control character'],
+        [['para\u2029graph'], 'line break'],
+        [['<b>bold</b>'], 'must be plain text'],
+        [['a > b'], 'must be plain text']
+    ];
+    for (const [notes, want] of cases) {
+        const c = valid();
+        c.kits[0].migrationNotes = notes;
+        assert.match(validateCatalog(c).join('\n'), new RegExp(want), JSON.stringify(notes));
+    }
+    const c = valid();
+    c.kits[0].replaces = [];
+    c.kits[0].migrationNotes = ['A note.'];
+    assert.match(validateCatalog(c).join('\n'), /migrationNotes needs replaces/);
+});
+
+test('the generator copies migration notes from sources.json, and leaves out an empty list', () => {
+    assert.deepEqual(migrationNotesOf({ migrationNotes: ['A note.'] }), ['A note.']);
+    assert.equal(migrationNotesOf({ migrationNotes: [] }), undefined);
+    assert.equal(migrationNotesOf({}), undefined);
 });
