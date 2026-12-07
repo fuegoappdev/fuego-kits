@@ -1,0 +1,36 @@
+{
+  "name": "@fuegoapp/kit-firestore-webhook",
+  "version": "0.1.0-rc.0",
+  "description": "Posts every change of a Firestore collection to an HTTPS endpoint, as signed JSON or as a Slack or Discord message.",
+  "license": "Apache-2.0",
+  "author": "Fuego (https://fuegoapp.dev)",
+  "homepage": "https://github.com/fuegoappdev/fuego-kits/tree/main/kits/firestore-webhook#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fuegoappdev/fuego-kits.git",
+    "directory": "kits/firestore-webhook"
+  },
+  "keywords": ["firebase", "function-kit", "cloud-functions", "fuego"],
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./lib": "./lib/lib.js"
+  },
+  "files": ["lib", "README.md", "CHANGELOG.md", "LICENSE"],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node ../../scripts/build-kit.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && tsc --noEmit && vitest run",
+    "test:unit": "vitest run --exclude tests/discovery.test.ts"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
