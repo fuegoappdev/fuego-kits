@@ -1,0 +1,119 @@
+name: Kits
+
+# Builds and tests the Fuego kits a pull request changes: every kit when the
+# shared code, the build scripts, the root package.json or the lockfile
+# change. No secrets: kit code runs here.
+on:
+  pull_request:
+    paths:
+      - 'kits/**'
+      - 'scripts/build-kit.mjs'
+      - 'scripts/new-kit.mjs'
+      - 'scripts/lib/kit-manifest.mjs'
+      - 'scripts/lib/discover-kit.cjs'
+      - 'scripts/lib/catalog.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.base.json'
+      - '.github/workflows/kits.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'kits/**'
+      - 'package-lock.json'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          # Node 24 bundles npm 11, the npm that writes package-lock.json.
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Kits to test
+        id: kits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          all=$(find kits -mindepth 1 -maxdepth 1 -type d ! -name '_template' -exec basename {} \; | sort)
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            changed="$all"
+          else
+            files=$(git diff --name-only "$BASE" HEAD)
+            if echo "$files" | grep -qvE '^kits/[a-z0-9][a-z0-9-]*/'; then
+              # Shared code, scripts, the template, package.json or the lockfile.
+              changed="$all"
+            else
+              changed=$(echo "$files" | sed -nE 's#^kits/([a-z0-9][a-z0-9-]*)/.*#\1#p' | sort -u)
+            fi
+          fi
+          # A kit folder deleted by the pull request has nothing to test.
+          list=""
+          for k in $changed; do [ -f "kits/$k/package.json" ] && list="$list $k"; done
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+          echo "Kits to test:$list"
+      - name: Script tests
+        run: npm run test:scripts
+      - name: Test kits
+        if: steps.kits.outputs.list != ''
+        env:
+          # A missing manifest snapshot fails instead of being written.
+          CI: 'true'
+        run: |
+          for k in ${{ steps.kits.outputs.list }}; do
+            echo "::group::$k"
+            npm test -w "kits/$k"
+            echo "::endgroup::"
+          done
+      - name: The template still makes a kit whose tests pass
+        run: |
+          node scripts/new-kit.mjs ci-template-probe --no-install
+          npm install --no-audit --no-fund
+          # GitHub sets CI=true, under which vitest refuses to write the new
+          # kit's first snapshot: --update lets it.
+          npm test -w kits/ci-template-probe -- --update
+
+  emulator:
+    # Opt-in: add the `emulator-tests` label to the pull request.
+    if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'emulator-tests')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci --no-audit --no-fund
+      - run: npm install -g firebase-tools
+      - name: Emulator tests
+        # Each kit lists the emulators its tests/emulator/*.test.ts need in
+        # tests/emulator/emulators.txt (e.g. "firestore,auth"); a kit without
+        # that file has no emulator tests.
+        run: |
+          status=0
+          for list in kits/*/tests/emulator/emulators.txt; do
+            [ -f "$list" ] || continue
+            kit=$(basename "$(dirname "$(dirname "$(dirname "$list")")")")
+            only=$(tr -d ' \n' < "$list")
+            echo "::group::$kit ($only)"
+            npm run build -w "kits/$kit"
+            KIT_EMULATOR=1 firebase emulators:exec --config firebase.emulators.json \
+              --project demo-fuego-kits --only "$only" \
+              "npm exec -w kits/$kit -- vitest run" || status=1
+            echo "::endgroup::"
+          done
+          exit $status

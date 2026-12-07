@@ -1,0 +1,89 @@
+name: Release kit
+
+# Publishes one Fuego kit to npm. Push a tag `kit-<id>@<version>`, where
+# <version> is the `version` of kits/<id>/package.json. A pre-release
+# (0.2.0-rc.1) gets the `next` dist-tag, a stable version `latest`.
+#
+# Publishing uses npm trusted publishing (OIDC, with provenance): the package
+# on npmjs.com must list this repository and this workflow file as its
+# trusted publisher. npm allows that only once the package exists, so the
+# first publish of each new kit uses the NPM_TOKEN secret of the `npm`
+# environment (a granular token), which can be removed afterwards.
+on:
+  push:
+    tags:
+      - 'kit-*@*'
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # npm 11.5.1+ is needed for trusted publishing; Node 24 bundles npm 11.
+          node-version: 24
+      - name: Read the tag
+        id: tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! [[ "$TAG" =~ ^kit-([a-z0-9][a-z0-9-]{0,39})@([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)$ ]]; then
+            echo "::error::tag $TAG is not kit-<id>@<semver>"; exit 1
+          fi
+          id="${BASH_REMATCH[1]}"; version="${BASH_REMATCH[2]}"
+          dir="kits/$id"
+          [ -f "$dir/package.json" ] || { echo "::error::$dir/package.json not found"; exit 1; }
+          name=$(node -p "require('./$dir/package.json').name")
+          pkgversion=$(node -p "require('./$dir/package.json').version")
+          [ "$name" = "@fuegoapp/kit-$id" ] || { echo "::error::$dir is $name, expected @fuegoapp/kit-$id"; exit 1; }
+          [ "$pkgversion" = "$version" ] || { echo "::error::tag says $version, $dir/package.json says $pkgversion"; exit 1; }
+          grep -qF "## $version" "$dir/CHANGELOG.md" || { echo "::error::$dir/CHANGELOG.md has no '## $version' section"; exit 1; }
+          if [ -n "${BASH_REMATCH[3]}" ]; then disttag=next; else disttag=latest; fi
+          {
+            echo "id=$id"; echo "dir=$dir"; echo "name=$name"; echo "version=$version"; echo "disttag=$disttag"
+          } >> "$GITHUB_OUTPUT"
+      - name: Not published yet
+        env:
+          SPEC: ${{ steps.tag.outputs.name }}@${{ steps.tag.outputs.version }}
+        run: |
+          if npm view "$SPEC" version >/dev/null 2>&1; then
+            echo "::error::$SPEC is already on npm (versions are immutable)"; exit 1
+          fi
+      - run: npm ci --no-audit --no-fund
+      - name: Build and test (the discovery snapshot included)
+        env:
+          CI: 'true'
+        run: |
+          npm run test:scripts
+          npm test -w "${{ steps.tag.outputs.dir }}"
+      - name: Publish
+        working-directory: ${{ steps.tag.outputs.dir }}
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          # Trusted publishing (OIDC) needs no token, but npm lets a package
+          # name a trusted publisher only once it exists: the first publish of
+          # each new kit uses the NPM_TOKEN secret. The token is written only
+          # when set, so an empty one never shadows the OIDC path.
+          if [ -n "$NPM_TOKEN" ]; then
+            printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN" > "$RUNNER_TEMP/.npmrc"
+            export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/.npmrc"
+          fi
+          npm publish --provenance --access public --ignore-scripts \
+            --registry https://registry.npmjs.org --tag "${{ steps.tag.outputs.disttag }}"
+      - name: Summary
+        run: |
+          {
+            echo "Published \`${{ steps.tag.outputs.name }}@${{ steps.tag.outputs.version }}\` with dist-tag \`${{ steps.tag.outputs.disttag }}\`."
+            echo
+            echo "Next: add or bump its entry in \`catalog/sources.json\` (\`\"publisher\": \"fuego\"\`), run \`npm run build:catalog\` and open a pull request."
+          } >> "$GITHUB_STEP_SUMMARY"

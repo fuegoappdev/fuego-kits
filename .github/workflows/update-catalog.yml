@@ -41,7 +41,7 @@ jobs:
       # A pull request opened with GITHUB_TOKEN does not start catalog.yml, so
       # its checks run here, on exactly what the pull request will contain.
       - name: Unit tests
-        run: npm test
+        run: npm run test:scripts
       - name: Catalog is generated from sources.json
         run: npm run check:catalog
       - id: diff

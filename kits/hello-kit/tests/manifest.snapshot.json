@@ -1,0 +1,26 @@
+{
+  "functions": [
+    {
+      "name": "greetDaily",
+      "trigger": "scheduled",
+      "schedule": "every 24 hours"
+    }
+  ],
+  "params": [
+    {
+      "name": "GREETING",
+      "label": "Greeting",
+      "description": "The text the kit writes to the function logs once a day.",
+      "type": "string",
+      "default": "Hello from Fuego"
+    }
+  ],
+  "roles": [],
+  "apis": [
+    {
+      "api": "cloudscheduler.googleapis.com",
+      "reason": "Needed for scheduled functions."
+    }
+  ],
+  "lifecycleHooks": []
+}
