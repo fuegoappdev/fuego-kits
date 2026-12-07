@@ -109,6 +109,18 @@ kit) and say so in the CHANGELOG.
     install, settings, what gets created, how to try it in simulate mode, how
     to remove it. Plain words, no "extension" except where a kit replaces one.
 
+### Kits ported from an extension
+
+A port keeps the extension's name as its id and its function names, params
+(name, type, label, description, default, example, validation, select
+options) and data contract, as the official `@firebase-function-kits` ports
+do. Keep a copy of the extension's `extension.yaml` in `tests/fixtures/` and
+compare it with the kit's params in `tests/migration.test.ts` with
+`compareParams` (`_common/src/extension-params.ts`, test-only, never imported
+by `src/`): every difference is a setting Fuego's migration assistant cannot
+carry over. List what the kit leaves out or adds, with the reason, in the
+test's `notPorted` / `added`.
+
 ### Releasing a Fuego kit
 
 See "Releasing a Fuego kit" in the root README.

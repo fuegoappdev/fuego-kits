@@ -1,0 +1,273 @@
+{
+  "functions": [
+    {
+      "name": "fsurlshortener",
+      "trigger": "firestore",
+      "eventType": "google.cloud.firestore.document.v1.written",
+      "resource": "{{ params.COLLECTION_PATH }}/{documentId}"
+    }
+  ],
+  "params": [
+    {
+      "type": "secret",
+      "name": "BITLY_ACCESS_TOKEN",
+      "label": "Bitly access token",
+      "description": "What is your Bitly access token? Generate this access token using [Bitly](https://bitly.com/a/oauth_apps)."
+    },
+    {
+      "name": "COLLECTION_PATH",
+      "label": "Collection path",
+      "description": "What is the path to the collection that contains the URLs that you want to shorten?",
+      "input": {
+        "text": {
+          "example": "urls",
+          "validationRegex": "^[^\\/]+(\\/[^\\/]+\\/[^\\/]+)*$",
+          "validationErrorMessage": "Must be a valid Cloud Firestore collection"
+        }
+      },
+      "type": "string",
+      "default": "urls"
+    },
+    {
+      "name": "URL_FIELD_NAME",
+      "label": "URL field name",
+      "description": "What is the name of the field that contains the original long URLs that you want to shorten?",
+      "input": {
+        "text": {
+          "example": "url"
+        }
+      },
+      "type": "string",
+      "default": "url"
+    },
+    {
+      "name": "SHORT_URL_FIELD_NAME",
+      "label": "Short URL field name",
+      "description": "What is the name of the field where you want to store your shortened URLs?",
+      "input": {
+        "text": {
+          "example": "shortUrl"
+        }
+      },
+      "type": "string",
+      "default": "shortUrl"
+    },
+    {
+      "name": "DATABASE",
+      "label": "Firestore Instance ID",
+      "description": "The Firestore database to use. Use \"(default)\" for the default database. You can view your available Firestore databases at [https://console.cloud.google.com/firestore/databases](https://console.cloud.google.com/firestore/databases).",
+      "input": {
+        "text": {
+          "example": "(default)"
+        }
+      },
+      "type": "string",
+      "default": "(default)"
+    },
+    {
+      "name": "DATABASE_REGION",
+      "label": "Firestore Instance Location",
+      "description": "Where is the Firestore database located? You can check your current database location at [https://console.cloud.google.com/firestore/databases](https://console.cloud.google.com/firestore/databases). The function in this kit deploys to the Cloud Run region closest to this location.",
+      "input": {
+        "select": {
+          "options": [
+            {
+              "label": "Multi-region (Europe - Belgium and Netherlands)",
+              "value": "eur3"
+            },
+            {
+              "label": "Multi-region (United States)",
+              "value": "nam5"
+            },
+            {
+              "label": "Multi-region (Iowa, North Virginia, and Oklahoma)",
+              "value": "nam7"
+            },
+            {
+              "label": "Iowa (us-central1)",
+              "value": "us-central1"
+            },
+            {
+              "label": "Oregon (us-west1)",
+              "value": "us-west1"
+            },
+            {
+              "label": "Los Angeles (us-west2)",
+              "value": "us-west2"
+            },
+            {
+              "label": "Salt Lake City (us-west3)",
+              "value": "us-west3"
+            },
+            {
+              "label": "Las Vegas (us-west4)",
+              "value": "us-west4"
+            },
+            {
+              "label": "South Carolina (us-east1)",
+              "value": "us-east1"
+            },
+            {
+              "label": "Northern Virginia (us-east4)",
+              "value": "us-east4"
+            },
+            {
+              "label": "Columbus (us-east5)",
+              "value": "us-east5"
+            },
+            {
+              "label": "Dallas (us-south1)",
+              "value": "us-south1"
+            },
+            {
+              "label": "Montreal (northamerica-northeast1)",
+              "value": "northamerica-northeast1"
+            },
+            {
+              "label": "Toronto (northamerica-northeast2)",
+              "value": "northamerica-northeast2"
+            },
+            {
+              "label": "Queretaro (northamerica-south1)",
+              "value": "northamerica-south1"
+            },
+            {
+              "label": "Sao Paulo (southamerica-east1)",
+              "value": "southamerica-east1"
+            },
+            {
+              "label": "Santiago (southamerica-west1)",
+              "value": "southamerica-west1"
+            },
+            {
+              "label": "Belgium (europe-west1)",
+              "value": "europe-west1"
+            },
+            {
+              "label": "London (europe-west2)",
+              "value": "europe-west2"
+            },
+            {
+              "label": "Frankfurt (europe-west3)",
+              "value": "europe-west3"
+            },
+            {
+              "label": "Netherlands (europe-west4)",
+              "value": "europe-west4"
+            },
+            {
+              "label": "Zurich (europe-west6)",
+              "value": "europe-west6"
+            },
+            {
+              "label": "Milan (europe-west8)",
+              "value": "europe-west8"
+            },
+            {
+              "label": "Paris (europe-west9)",
+              "value": "europe-west9"
+            },
+            {
+              "label": "Berlin (europe-west10)",
+              "value": "europe-west10"
+            },
+            {
+              "label": "Turin (europe-west12)",
+              "value": "europe-west12"
+            },
+            {
+              "label": "Madrid (europe-southwest1)",
+              "value": "europe-southwest1"
+            },
+            {
+              "label": "Finland (europe-north1)",
+              "value": "europe-north1"
+            },
+            {
+              "label": "Stockholm (europe-north2)",
+              "value": "europe-north2"
+            },
+            {
+              "label": "Warsaw (europe-central2)",
+              "value": "europe-central2"
+            },
+            {
+              "label": "Doha (me-central1)",
+              "value": "me-central1"
+            },
+            {
+              "label": "Dammam (me-central2)",
+              "value": "me-central2"
+            },
+            {
+              "label": "Tel Aviv (me-west1)",
+              "value": "me-west1"
+            },
+            {
+              "label": "Mumbai (asia-south1)",
+              "value": "asia-south1"
+            },
+            {
+              "label": "Delhi (asia-south2)",
+              "value": "asia-south2"
+            },
+            {
+              "label": "Singapore (asia-southeast1)",
+              "value": "asia-southeast1"
+            },
+            {
+              "label": "Jakarta (asia-southeast2)",
+              "value": "asia-southeast2"
+            },
+            {
+              "label": "Taiwan (asia-east1)",
+              "value": "asia-east1"
+            },
+            {
+              "label": "Hong Kong (asia-east2)",
+              "value": "asia-east2"
+            },
+            {
+              "label": "Tokyo (asia-northeast1)",
+              "value": "asia-northeast1"
+            },
+            {
+              "label": "Osaka (asia-northeast2)",
+              "value": "asia-northeast2"
+            },
+            {
+              "label": "Seoul (asia-northeast3)",
+              "value": "asia-northeast3"
+            },
+            {
+              "label": "Sydney (australia-southeast1)",
+              "value": "australia-southeast1"
+            },
+            {
+              "label": "Melbourne (australia-southeast2)",
+              "value": "australia-southeast2"
+            },
+            {
+              "label": "Johannesburg (africa-south1)",
+              "value": "africa-south1"
+            }
+          ]
+        }
+      },
+      "type": "string"
+    }
+  ],
+  "roles": [
+    "roles/datastore.user",
+    "roles/eventarc.eventReceiver",
+    "roles/run.invoker",
+    "roles/eventarc.publisher"
+  ],
+  "apis": [
+    {
+      "api": "firestore.googleapis.com",
+      "reason": "Writes the shortened URLs back to Cloud Firestore."
+    }
+  ],
+  "lifecycleHooks": []
+}

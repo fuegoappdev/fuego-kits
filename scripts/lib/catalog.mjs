@@ -11,12 +11,15 @@ export const SCHEMA_VERSION = 1;
  * versions are immutable); bump it whenever the discovery or the fields it
  * produces change, so the next build describes every version again.
  */
-export const GENERATOR_REVISION = 2;
+export const GENERATOR_REVISION = 3;
 /** Most entries a kit's `versions` may hold. */
 export const MAX_VERSIONS = 10;
 export const VERSION_STATUSES = ['available', 'preview'];
 export const STATUSES = ['available', 'preview', 'announced'];
 export const PARAM_TYPES = ['string', 'int', 'float', 'boolean', 'list', 'secret'];
+/** Most notes a kit's `migrationNotes` may hold, and most characters in one. */
+export const MAX_MIGRATION_NOTES = 5;
+export const MAX_MIGRATION_NOTE_CHARS = 300;
 
 const KIT_ID = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 const NPM_NAME = /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
@@ -105,10 +108,41 @@ export function validateCatalog(catalog) {
         for (const ref of kit.replaces ?? []) {
             if (!EXTENSION_REF.test(ref)) err(`${where}: invalid extension reference ${ref}`);
         }
+        if (kit.migrationNotes !== undefined) validateMigrationNotes(kit, where, err);
         validateParams(kit.params, where, err);
         if (kit.versions !== undefined) validateVersions(kit, where, err);
     }
     return errors;
+}
+
+// migrationNotes: what someone migrating from an extension in `replaces` must
+// know, shown by Fuego's migration dialog as plain text. A note is one line of
+// text: trimmed, not empty, at most MAX_MIGRATION_NOTE_CHARS characters
+// (counted as code points), with no control character (C0, DEL, C1) nor line
+// or paragraph separator (U+2028, U+2029), and no markup (`<` or `>`), so no
+// client ever has to escape or render it.
+/** The migrationNotes of a sources.json entry as the catalog carries them: left out when there are none. */
+export function migrationNotesOf(source) {
+    return Array.isArray(source.migrationNotes) && source.migrationNotes.length === 0 ? undefined : source.migrationNotes;
+}
+
+function validateMigrationNotes(kit, where, err) {
+    const notes = kit.migrationNotes;
+    if (!Array.isArray(notes)) {
+        err(`${where}: migrationNotes must be an array`);
+        return;
+    }
+    if (!kit.replaces?.length) err(`${where}: migrationNotes needs replaces`);
+    if (notes.length > MAX_MIGRATION_NOTES) err(`${where}: at most ${MAX_MIGRATION_NOTES} migration notes`);
+    notes.forEach((note, i) => {
+        const at = `${where}: migration note ${i + 1}`;
+        if (typeof note !== 'string') return err(`${at} must be a string`);
+        if (!note.trim()) return err(`${at} is empty`);
+        if (note !== note.trim()) err(`${at} has leading or trailing spaces`);
+        if ([...note].length > MAX_MIGRATION_NOTE_CHARS) err(`${at} is longer than ${MAX_MIGRATION_NOTE_CHARS} characters`);
+        if (/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(note)) err(`${at} has a control character or a line break`);
+        if (/[<>]/.test(note)) err(`${at} must be plain text (no < or >)`);
+    });
 }
 
 function validateParams(params, where, err) {

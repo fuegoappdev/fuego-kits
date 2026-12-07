@@ -24,7 +24,8 @@
     "@types/node": "22.20.7",
     "esbuild": "0.28.2",
     "typescript": "5.9.3",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   },
   "overrides": {
     "firebase-functions": "7.4.0",
