@@ -1,0 +1,21 @@
+Search with Meilisearch, a Fuego function kit
+Copyright 2026 Fuego
+
+This kit is a port of the Firebase Extension "Search with Meilisearch"
+(firestore-meilisearch), version 0.4.0:
+
+  Repository: https://github.com/meilisearch/firestore-meilisearch
+  Directory:  functions (and extension.yaml at the repository's root)
+  Commit:     a58ac5f785c15b60801ad0a5862934a3d32f70fa
+  Copyright 2022 Meilisearch (extension.yaml: Copyright 2024 Meilisearch)
+  Licensed under the Apache License, Version 2.0
+
+Original author: Meilisearch (https://meilisearch.com).
+
+The files of src/ derived from the extension keep Meilisearch's copyright and
+licence header where the extension's file had one (src/types.ts,
+src/validate.ts, src/version.ts and src/meilisearch/*.ts had none and are
+covered by this notice); each file Fuego changed says so. The changes are
+listed under "What changed from the extension" in README.md.
+tests/fixtures/extension.yaml is an unmodified copy of the extension's
+extension.yaml.
