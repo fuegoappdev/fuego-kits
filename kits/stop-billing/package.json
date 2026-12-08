@@ -1,6 +1,6 @@
 {
   "name": "@fuegoapp/kit-stop-billing",
-  "version": "0.0.0",
+  "version": "0.1.0-rc.0",
   "description": "Unlinks the project's billing account when a budget notification says the budget is spent.",
   "license": "Apache-2.0",
   "author": "Fuego (https://fuegoapp.dev)",

@@ -1,6 +1,6 @@
 {
   "name": "@fuegoapp/kit-export-user-data",
-  "version": "0.0.0",
+  "version": "0.1.0-rc.0",
   "description": "Give a user a copy of their data from Firestore, the Realtime Database, Cloud Storage and Authentication.",
   "license": "Apache-2.0",
   "author": "Fuego (https://fuegoapp.dev)",

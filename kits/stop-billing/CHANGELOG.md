@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0-rc.0
 
 - First version: `onBudgetAlert` unlinks the project's billing account when a
   budget notification reaches `budget × THRESHOLD`, in simulate mode by
