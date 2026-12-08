@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.0
 
 - First version: `requestExport` (callable, the caller's own data, one export
   at a time and `MIN_INTERVAL_HOURS` between two), `onExportRequested` (admin

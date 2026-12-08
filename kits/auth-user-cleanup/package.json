@@ -1,6 +1,6 @@
 {
   "name": "@fuegoapp/kit-auth-user-cleanup",
-  "version": "0.0.0",
+  "version": "0.1.0-rc.0",
   "description": "Deletes, on a schedule, old anonymous accounts, password accounts never verified and, if asked, accounts inactive for a long time.",
   "license": "Apache-2.0",
   "author": "Fuego (https://fuegoapp.dev)",
