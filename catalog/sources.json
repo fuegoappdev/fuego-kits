@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-07",
+  "updatedAt": "2026-12-08",
   "publishers": {
     "firebase": {
       "name": "Firebase",
@@ -215,6 +215,143 @@
       "icon": "IconSearch",
       "replaces": ["typesense/firestore-typesense-search"],
       "versions": ["4.0.0-rc.1", "4.0.0-rc.0"]
+    },
+    {
+      "id": "firestore-webhook",
+      "name": "Send Firestore Changes to a Webhook",
+      "summary": "Post the changes of a Cloud Firestore collection to a URL, as signed JSON or as a Slack or Discord message.",
+      "publisher": "fuego",
+      "package": "@fuegoapp/kit-firestore-webhook",
+      "version": "0.1.0-rc.0",
+      "status": "preview",
+      "categories": ["integrations", "messaging"],
+      "icon": "IconWebhook"
+    },
+    {
+      "id": "auth-user-document",
+      "name": "Create User Documents",
+      "summary": "Create a Cloud Firestore document for every Firebase Authentication user, at sign-up and for the users that already exist.",
+      "publisher": "fuego",
+      "package": "@fuegoapp/kit-auth-user-document",
+      "version": "0.1.0-rc.0",
+      "status": "preview",
+      "categories": ["auth"],
+      "icon": "IconUserPlus"
+    },
+    {
+      "id": "auth-user-cleanup",
+      "name": "Delete Stale Accounts",
+      "summary": "Delete, on a schedule, old anonymous accounts, password accounts never verified and, if asked, accounts inactive for a long time. It only reports what it would delete until you turn deletion on.",
+      "publisher": "fuego",
+      "package": "@fuegoapp/kit-auth-user-cleanup",
+      "version": "0.1.0-rc.0",
+      "status": "preview",
+      "categories": ["auth"],
+      "icon": "IconUserMinus"
+    },
+    {
+      "id": "stop-billing",
+      "name": "Stop Billing at a Budget",
+      "summary": "Unlink the project's billing account when a budget notification says the budget is spent. It only reports what it would do until you turn it on; without billing, the project's paid services stop.",
+      "publisher": "fuego",
+      "package": "@fuegoapp/kit-stop-billing",
+      "version": "0.1.0-rc.0",
+      "status": "preview",
+      "categories": ["operations"],
+      "icon": "IconCreditCardOff"
+    },
+    {
+      "id": "export-user-data",
+      "name": "Export User Data",
+      "summary": "Give a user a copy of their data from Cloud Firestore, the Realtime Database, Cloud Storage and Authentication, as a zip file or a folder in Cloud Storage.",
+      "publisher": "fuego",
+      "package": "@fuegoapp/kit-export-user-data",
+      "version": "0.1.0-rc.0",
+      "status": "preview",
+      "categories": ["compliance", "security"],
+      "icon": "IconPackageExport"
+    },
+    {
+      "id": "firestore-document-history",
+      "name": "Keep Document History",
+      "summary": "Record every change of the documents of a Cloud Firestore collection: what changed, when and who.",
+      "publisher": "fuego",
+      "package": "@fuegoapp/kit-firestore-document-history",
+      "version": "0.1.0-rc.0",
+      "status": "preview",
+      "categories": ["utilities", "security"],
+      "icon": "IconHistory"
+    },
+    {
+      "id": "firestore-scheduled-writes",
+      "name": "Schedule Firestore Writes",
+      "summary": "Write Cloud Firestore documents at a future time: queue the write with a delivery time, and it is applied within about a minute after that time.",
+      "publisher": "fuego",
+      "package": "@fuegoapp/kit-firestore-scheduled-writes",
+      "version": "0.1.0-rc.0",
+      "status": "preview",
+      "categories": ["utilities"],
+      "icon": "IconClockPlay"
+    },
+    {
+      "id": "storage-reference-cleanup",
+      "name": "Delete Files with Their Document",
+      "summary": "Delete the Cloud Storage files a Cloud Firestore document points to when the document is deleted. It only reports what it would delete until you turn deletion on.",
+      "publisher": "fuego",
+      "package": "@fuegoapp/kit-storage-reference-cleanup",
+      "version": "0.1.0-rc.0",
+      "status": "preview",
+      "categories": ["media", "utilities"],
+      "icon": "IconFileX"
+    },
+    {
+      "id": "firestore-shorten-urls-bitly",
+      "name": "Shorten URLs with Bitly",
+      "summary": "Shorten the URLs written to a Cloud Firestore collection with Bitly and write the short URL back to the document. A port by Fuego of the Firebase extension, with the same settings.",
+      "publisher": "fuego",
+      "package": "@fuegoapp/kit-firestore-shorten-urls-bitly",
+      "version": "0.2.7-rc.0",
+      "status": "preview",
+      "categories": ["utilities"],
+      "icon": "IconLink",
+      "replaces": ["firebase/firestore-shorten-urls-bitly"]
+    },
+    {
+      "id": "firestore-meilisearch",
+      "name": "Search Firestore with Meilisearch",
+      "summary": "Mirror every write of a Cloud Firestore collection into a Meilisearch index. A port by Fuego of Meilisearch's Firebase extension, with the same settings; not published by Meilisearch.",
+      "publisher": "fuego",
+      "package": "@fuegoapp/kit-firestore-meilisearch",
+      "version": "0.4.0-rc.0",
+      "status": "preview",
+      "categories": ["search"],
+      "icon": "IconSearch",
+      "replaces": ["meilisearch/firestore-meilisearch"],
+      "migrationNotes": ["Remove the extension's indexingWorker function right after the kit is deployed: while both run, every write is sent to Meilisearch twice."]
+    },
+    {
+      "id": "mailchimp-firebase-sync",
+      "name": "Sync Users with Mailchimp",
+      "summary": "Add new Firebase Authentication users to a Mailchimp audience, remove deleted ones, and drive member tags, merge fields and member events from Cloud Firestore documents. A port by Fuego of Mailchimp's Firebase extension, with the same settings; not published by Mailchimp.",
+      "publisher": "fuego",
+      "package": "@fuegoapp/kit-mailchimp-firebase-sync",
+      "version": "0.5.4-rc.0",
+      "status": "preview",
+      "categories": ["messaging"],
+      "icon": "IconMailForward",
+      "replaces": ["mailchimp/mailchimp-firebase-sync"],
+      "migrationNotes": ["Delete the extension's memberEventsHandler function right after the kit is deployed: while both run, every member event is sent to Mailchimp twice and can start an automation twice.", "Remove the extension's other four functions at the same time. While both run, new users are added twice (Mailchimp refuses the second), deleted users removed twice, tags and merge fields written twice: harmless.", "Your Mailchimp audience, settings and documents are untouched. MAILCHIMP_API_KEY stays a plain setting, as in the extension, and is carried over.", "The user created and deleted functions are now 2nd gen Authentication events. If the deploy asks for Identity Platform, enable it or keep the extension until you can."]
+    },
+    {
+      "id": "firestore-stripe-payments",
+      "name": "Run Payments with Stripe",
+      "summary": "Sync Stripe products, prices, customers, subscriptions and payments with Cloud Firestore, create Checkout and customer portal sessions, and set a stripeRole custom claim. A community port by Fuego of the Run Payments with Stripe extension; not published by Stripe or Invertase. Try it in Stripe test mode first.",
+      "publisher": "fuego",
+      "package": "@fuegoapp/kit-firestore-stripe-payments",
+      "version": "0.3.12-rc.0",
+      "status": "preview",
+      "categories": ["payments"],
+      "icon": "IconCreditCard"
     }
   ]
 }
