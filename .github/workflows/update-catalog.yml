@@ -36,8 +36,10 @@ jobs:
           npm run update:versions -- --summary "$RUNNER_TEMP/summary.md"
       # A kit whose new versions fail to install or load goes back to its
       # previous entry (noted in the summary) instead of failing every kit.
+      # Match check:catalog's discovery mode. An unchanged kit tarball can
+      # still resolve different dependency versions on a fresh install.
       - name: Rebuild the catalog
-        run: npm run build:catalog -- --fallback "$RUNNER_TEMP/previous-sources.json" --summary "$RUNNER_TEMP/summary.md"
+        run: npm run build:catalog -- --full --fallback "$RUNNER_TEMP/previous-sources.json" --summary "$RUNNER_TEMP/summary.md"
       # A pull request opened with GITHUB_TOKEN does not start catalog.yml, so
       # its checks run here, on exactly what the pull request will contain.
       - name: Unit tests

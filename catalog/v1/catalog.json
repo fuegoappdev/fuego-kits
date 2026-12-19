@@ -47,7 +47,7 @@
       "icon": "IconUserMinus",
       "replaces": [],
       "node": ">=22",
-      "firebaseFunctions": "7.4.0",
+      "firebaseFunctions": "7.4.1",
       "functions": [
         {
           "name": "cleanupPage",
@@ -190,7 +190,7 @@
           "publishedAt": "2026-12-08T18:02:48.470Z",
           "npmUrl": "https://www.npmjs.com/package/@fuegoapp/kit-auth-user-cleanup/v/0.1.0-rc.0",
           "node": ">=22",
-          "firebaseFunctions": "7.4.0",
+          "firebaseFunctions": "7.4.1",
           "functions": [
             {
               "name": "cleanupPage",
@@ -348,7 +348,7 @@
       "icon": "IconUserPlus",
       "replaces": [],
       "node": ">=22",
-      "firebaseFunctions": "7.4.0",
+      "firebaseFunctions": "7.4.1",
       "functions": [
         {
           "name": "backfillUsers",
@@ -711,7 +711,7 @@
           "publishedAt": "2026-12-08T17:52:43.315Z",
           "npmUrl": "https://www.npmjs.com/package/@fuegoapp/kit-auth-user-document/v/0.1.0-rc.0",
           "node": ">=22",
-          "firebaseFunctions": "7.4.0",
+          "firebaseFunctions": "7.4.1",
           "functions": [
             {
               "name": "backfillUsers",
@@ -3396,7 +3396,7 @@
       "icon": "IconPackageExport",
       "replaces": [],
       "node": ">=22",
-      "firebaseFunctions": "7.4.0",
+      "firebaseFunctions": "7.4.1",
       "functions": [
         {
           "name": "deleteExpiredExports",
@@ -3819,7 +3819,7 @@
           "publishedAt": "2026-12-08T18:09:06.777Z",
           "npmUrl": "https://www.npmjs.com/package/@fuegoapp/kit-export-user-data/v/0.1.0-rc.0",
           "node": ">=22",
-          "firebaseFunctions": "7.4.0",
+          "firebaseFunctions": "7.4.1",
           "functions": [
             {
               "name": "deleteExpiredExports",
@@ -8739,7 +8739,7 @@
       "icon": "IconHistory",
       "replaces": [],
       "node": ">=22",
-      "firebaseFunctions": "7.4.0",
+      "firebaseFunctions": "7.4.1",
       "functions": [
         {
           "name": "recordDocumentChange",
@@ -9042,7 +9042,7 @@
           "publishedAt": "2026-12-08T18:14:25.054Z",
           "npmUrl": "https://www.npmjs.com/package/@fuegoapp/kit-firestore-document-history/v/0.1.0-rc.0",
           "node": ">=22",
-          "firebaseFunctions": "7.4.0",
+          "firebaseFunctions": "7.4.1",
           "functions": [
             {
               "name": "recordDocumentChange",
@@ -12253,7 +12253,7 @@
         "Remove the extension's indexingWorker function right after the kit is deployed: while both run, every write is sent to Meilisearch twice."
       ],
       "node": ">=22",
-      "firebaseFunctions": "7.4.0",
+      "firebaseFunctions": "7.4.1",
       "functions": [
         {
           "name": "indexingWorker",
@@ -12335,7 +12335,7 @@
           "publishedAt": "2026-12-08T18:35:22.882Z",
           "npmUrl": "https://www.npmjs.com/package/@fuegoapp/kit-firestore-meilisearch/v/0.4.0-rc.0",
           "node": ">=22",
-          "firebaseFunctions": "7.4.0",
+          "firebaseFunctions": "7.4.1",
           "functions": [
             {
               "name": "indexingWorker",
@@ -12783,7 +12783,7 @@
       "icon": "IconClockPlay",
       "replaces": [],
       "node": ">=22",
-      "firebaseFunctions": "7.4.0",
+      "firebaseFunctions": "7.4.1",
       "functions": [
         {
           "name": "deliverWrites",
@@ -13077,7 +13077,7 @@
           "publishedAt": "2026-12-08T18:25:40.627Z",
           "npmUrl": "https://www.npmjs.com/package/@fuegoapp/kit-firestore-scheduled-writes/v/0.1.0-rc.0",
           "node": ">=22",
-          "firebaseFunctions": "7.4.0",
+          "firebaseFunctions": "7.4.1",
           "functions": [
             {
               "name": "deliverWrites",
@@ -14285,7 +14285,7 @@
         "firebase/firestore-shorten-urls-bitly"
       ],
       "node": ">=22",
-      "firebaseFunctions": "7.4.0",
+      "firebaseFunctions": "7.4.1",
       "functions": [
         {
           "name": "fsurlshortener",
@@ -14565,7 +14565,7 @@
           "publishedAt": "2026-12-08T18:29:28.129Z",
           "npmUrl": "https://www.npmjs.com/package/@fuegoapp/kit-firestore-shorten-urls-bitly/v/0.2.7-rc.0",
           "node": ">=22",
-          "firebaseFunctions": "7.4.0",
+          "firebaseFunctions": "7.4.1",
           "functions": [
             {
               "name": "fsurlshortener",
@@ -14860,7 +14860,7 @@
       "icon": "IconCreditCard",
       "replaces": [],
       "node": ">=22",
-      "firebaseFunctions": "7.4.0",
+      "firebaseFunctions": "7.4.1",
       "functions": [
         {
           "name": "createCheckoutSession",
@@ -15040,7 +15040,7 @@
           "publishedAt": "2026-12-08T18:44:54.321Z",
           "npmUrl": "https://www.npmjs.com/package/@fuegoapp/kit-firestore-stripe-payments/v/0.3.12-rc.0",
           "node": ">=22",
-          "firebaseFunctions": "7.4.0",
+          "firebaseFunctions": "7.4.1",
           "functions": [
             {
               "name": "createCheckoutSession",
@@ -16940,7 +16940,7 @@
       "icon": "IconWebhook",
       "replaces": [],
       "node": ">=22",
-      "firebaseFunctions": "7.4.0",
+      "firebaseFunctions": "7.4.1",
       "functions": [
         {
           "name": "onDocumentChange",
@@ -17269,7 +17269,7 @@
           "publishedAt": "2026-12-08T17:46:38.559Z",
           "npmUrl": "https://www.npmjs.com/package/@fuegoapp/kit-firestore-webhook/v/0.1.0-rc.0",
           "node": ">=22",
-          "firebaseFunctions": "7.4.0",
+          "firebaseFunctions": "7.4.1",
           "functions": [
             {
               "name": "onDocumentChange",
@@ -17621,7 +17621,7 @@
         "The user created and deleted functions are now 2nd gen Authentication events. If the deploy asks for Identity Platform, enable it or keep the extension until you can."
       ],
       "node": ">=22",
-      "firebaseFunctions": "7.4.0",
+      "firebaseFunctions": "7.4.1",
       "functions": [
         {
           "name": "addUserToList",
@@ -17802,7 +17802,7 @@
           "publishedAt": "2026-12-08T18:40:17.847Z",
           "npmUrl": "https://www.npmjs.com/package/@fuegoapp/kit-mailchimp-firebase-sync/v/0.5.4-rc.0",
           "node": ">=22",
-          "firebaseFunctions": "7.4.0",
+          "firebaseFunctions": "7.4.1",
           "functions": [
             {
               "name": "addUserToList",
@@ -18766,7 +18766,7 @@
       "icon": "IconCreditCardOff",
       "replaces": [],
       "node": ">=22",
-      "firebaseFunctions": "7.4.0",
+      "firebaseFunctions": "7.4.1",
       "functions": [
         {
           "name": "onBudgetAlert",
@@ -18851,7 +18851,7 @@
           "publishedAt": "2026-12-08T17:59:14.355Z",
           "npmUrl": "https://www.npmjs.com/package/@fuegoapp/kit-stop-billing/v/0.1.0-rc.0",
           "node": ">=22",
-          "firebaseFunctions": "7.4.0",
+          "firebaseFunctions": "7.4.1",
           "functions": [
             {
               "name": "onBudgetAlert",
@@ -18952,7 +18952,7 @@
       "icon": "IconFileX",
       "replaces": [],
       "node": ">=22",
-      "firebaseFunctions": "7.4.0",
+      "firebaseFunctions": "7.4.1",
       "functions": [
         {
           "name": "deletePrefixPage",
@@ -19281,7 +19281,7 @@
           "publishedAt": "2026-12-08T18:21:03.330Z",
           "npmUrl": "https://www.npmjs.com/package/@fuegoapp/kit-storage-reference-cleanup/v/0.1.0-rc.0",
           "node": ">=22",
-          "firebaseFunctions": "7.4.0",
+          "firebaseFunctions": "7.4.1",
           "functions": [
             {
               "name": "deletePrefixPage",
