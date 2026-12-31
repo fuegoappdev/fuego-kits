@@ -1,6 +1,6 @@
 {
   "name": "@fuegoapp/kit-mailchimp-firebase-sync",
-  "version": "0.5.4-rc.0",
+  "version": "0.5.4-rc.1",
   "description": "Adds new Firebase Authentication users to a Mailchimp audience, removes deleted ones, and drives member tags, merge fields and member events from Firestore documents. A port of Mailchimp's Firebase Extension mailchimp-firebase-sync.",
   "license": "Apache-2.0",
   "author": "Fuego (https://fuegoapp.dev)",
@@ -21,9 +21,16 @@
     "email-marketing"
   ],
   "main": "lib/index.js",
+  "types": "lib/index.d.ts",
   "exports": {
-    ".": "./lib/index.js",
-    "./lib": "./lib/lib.js"
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./lib": {
+      "types": "./lib/lib.d.ts",
+      "default": "./lib/lib.js"
+    }
   },
   "files": [
     "lib",

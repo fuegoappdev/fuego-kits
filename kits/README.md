@@ -68,7 +68,9 @@ through firebase-functions' discovery loader with an empty environment plus
 `FIREBASE_KIT_INSTANCE_ID`, exactly as the catalog generator and
 `firebase deploy` do (`scripts/lib/kit-manifest.mjs`). It compares the
 functions, params, roles, APIs and lifecycle hooks (what the catalog writes) with
-`tests/manifest.snapshot.json`. A renamed param breaks every installed
+`tests/manifest.snapshot.json`. It also compiles, around the packed kit, the
+strict TypeScript project an install creates (`export * from "<kit>"`), which
+needs the types `scripts/build-kit.mjs` writes in `lib/`. A renamed param breaks every installed
 instance: update the snapshot only on purpose (`npx vitest run -u` in the
 kit) and say so in the CHANGELOG.
 

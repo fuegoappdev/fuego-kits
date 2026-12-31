@@ -1,6 +1,6 @@
 {
   "name": "@fuegoapp/kit-firestore-meilisearch",
-  "version": "0.4.0-rc.0",
+  "version": "0.4.0-rc.1",
   "description": "Mirrors every write of a Firestore collection into a Meilisearch index. A port of the Firebase Extension firestore-meilisearch by Meilisearch.",
   "license": "Apache-2.0",
   "author": "Fuego (https://fuegoapp.dev)",
@@ -20,9 +20,16 @@
     "search"
   ],
   "main": "lib/index.js",
+  "types": "lib/index.d.ts",
   "exports": {
-    ".": "./lib/index.js",
-    "./lib": "./lib/lib.js"
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./lib": {
+      "types": "./lib/lib.d.ts",
+      "default": "./lib/lib.js"
+    }
   },
   "files": [
     "lib",

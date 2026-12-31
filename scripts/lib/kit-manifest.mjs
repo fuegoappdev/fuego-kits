@@ -8,21 +8,25 @@
 // shows once published: shared code left unbundled, a workspace package in
 // `dependencies`, `lib/` missing from `files`, firebase-functions bundled by
 // mistake (its registrations then land on another copy and the manifest comes
-// out empty).
+// out empty), the types left out of the package (an install then fails to
+// compile).
 import { execFile } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describeFunctions, PARAM_TYPES } from './catalog.mjs';
 
 const DISCOVER = fileURLToPath(new URL('./discover-kit.cjs', import.meta.url));
+const TSC = createRequire(import.meta.url).resolve('typescript/bin/tsc');
 
 function run(cmd, args, options) {
     return new Promise((ok, fail) => {
         execFile(cmd, args, { maxBuffer: 64 * 1024 * 1024, ...options }, (err, stdout, stderr) => {
             if (err) {
-                fail(new Error(`${cmd} ${args.join(' ')} failed:\n${stderr || err.message}`));
+                // tsc writes its errors on stdout.
+                fail(new Error(`${cmd} ${args.join(' ')} failed:\n${stderr || stdout || err.message}`));
             } else {
                 ok(stdout);
             }
@@ -53,8 +57,39 @@ export function manifestSummary(manifest) {
 }
 
 /**
+ * Compiles, in the folder where the kit is installed, the project that
+ * `firebase functions:kits:install` and Fuego write around a kit: the same
+ * compiler options and the same `export *` (firebase-tools,
+ * templates/init/functions/typescript). Without types in the package it stops
+ * with TS7016, and so does the install.
+ */
+async function compileAsInstalled(app, name) {
+    mkdirSync(join(app, 'src'));
+    writeFileSync(join(app, 'src', 'index.ts'), `export * from ${JSON.stringify(name)};\n`);
+    writeFileSync(join(app, 'src', 'lib.ts'), `export * from ${JSON.stringify(`${name}/lib`)};\n`);
+    writeFileSync(join(app, 'tsconfig.json'), JSON.stringify({
+        compilerOptions: {
+            module: 'NodeNext',
+            esModuleInterop: true,
+            moduleResolution: 'nodenext',
+            noImplicitReturns: true,
+            noUnusedLocals: true,
+            outDir: 'lib',
+            rootDir: 'src',
+            sourceMap: true,
+            strict: true,
+            target: 'es2017',
+            skipLibCheck: true,
+        },
+        include: ['src'],
+    }));
+    await run(process.execPath, [TSC, '-p', app], { cwd: app });
+}
+
+/**
  * Packs the (already built) kit in `kitDir`, installs it alone and returns
- * `{ package, version, firebaseFunctions, summary }`.
+ * `{ package, version, firebaseFunctions, summary }`. Throws when the project an
+ * install creates around the kit does not compile.
  */
 export async function discoverPackedKit(kitDir, { instanceId = 'catalog' } = {}) {
     kitDir = resolve(kitDir instanceof URL ? fileURLToPath(kitDir) : kitDir);
@@ -72,6 +107,7 @@ export async function discoverPackedKit(kitDir, { instanceId = 'catalog' } = {})
             cwd: app,
             env: { PATH: process.env.PATH, HOME: dir, FIREBASE_KIT_INSTANCE_ID: instanceId },
         });
+        await compileAsInstalled(app, name);
         const { firebaseFunctions, manifest } = JSON.parse(out);
         const pkg = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'));
         const endpointCount = Object.keys(manifest.endpoints ?? {}).length;

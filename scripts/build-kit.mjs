@@ -5,10 +5,18 @@
 // kit's `dependencies`); code reached by a relative path, kits/_common
 // included, is bundled, so a published kit depends on no other Fuego package.
 //
+// The types come from tsc: the project an install creates is TypeScript in
+// strict mode and does `export * from "<kit>"`, which does not compile without
+// them. tsc keeps the folders of the sources (lib/types/<id>/src and
+// lib/types/_common/src, so the relative imports still resolve), and
+// lib/index.d.ts and lib/lib.d.ts point there.
+//
 // Usage (from a kit's package.json): node ../../scripts/build-kit.mjs
 import { build } from 'esbuild';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { basename, join } from 'node:path';
 
 const kitDir = process.cwd();
 const pkg = JSON.parse(readFileSync(join(kitDir, 'package.json'), 'utf8'));
@@ -39,3 +47,14 @@ await build({
     logLevel: 'warning',
     legalComments: 'inline',
 });
+
+const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');
+execFileSync(
+    process.execPath,
+    [tsc, '-p', '.', '--noEmit', 'false', '--declaration', '--emitDeclarationOnly', '--rootDir', '..', '--outDir', 'lib/types'],
+    { cwd: kitDir, stdio: 'inherit' },
+);
+for (const entry of entryPoints) {
+    const name = basename(entry, '.ts');
+    writeFileSync(join(kitDir, 'lib', `${name}.d.ts`), `export * from "./types/${basename(kitDir)}/src/${name}.js";\n`);
+}

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.4-rc.1
+
+- The package now carries its TypeScript types. Without them the project an
+  install creates did not compile (`TS7016`), from the Firebase CLI and from
+  Fuego alike. The functions and the settings are the same.
+
 ## 0.5.4-rc.0
 
 - First version: a port of Mailchimp's Firebase Extension
