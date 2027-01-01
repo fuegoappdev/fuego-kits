@@ -1,6 +1,6 @@
 {
   "name": "@fuegoapp/kit-export-user-data",
-  "version": "0.1.0-rc.0",
+  "version": "0.1.0-rc.1",
   "description": "Give a user a copy of their data from Firestore, the Realtime Database, Cloud Storage and Authentication.",
   "license": "Apache-2.0",
   "author": "Fuego (https://fuegoapp.dev)",
@@ -17,9 +17,16 @@
     "fuego"
   ],
   "main": "lib/index.js",
+  "types": "lib/index.d.ts",
   "exports": {
-    ".": "./lib/index.js",
-    "./lib": "./lib/lib.js"
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./lib": {
+      "types": "./lib/lib.d.ts",
+      "default": "./lib/lib.js"
+    }
   },
   "files": [
     "lib",

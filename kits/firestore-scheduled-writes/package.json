@@ -1,6 +1,6 @@
 {
   "name": "@fuegoapp/kit-firestore-scheduled-writes",
-  "version": "0.1.0-rc.0",
+  "version": "0.1.0-rc.1",
   "description": "Write documents at a future time: queue the write with a deliverTime, and it is applied within about a minute after that time.",
   "license": "Apache-2.0",
   "author": "Fuego (https://fuegoapp.dev)",
@@ -12,9 +12,16 @@
   },
   "keywords": ["firebase", "function-kit", "cloud-functions", "fuego"],
   "main": "lib/index.js",
+  "types": "lib/index.d.ts",
   "exports": {
-    ".": "./lib/index.js",
-    "./lib": "./lib/lib.js"
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./lib": {
+      "types": "./lib/lib.d.ts",
+      "default": "./lib/lib.js"
+    }
   },
   "files": ["lib", "README.md", "CHANGELOG.md", "LICENSE"],
   "engines": {

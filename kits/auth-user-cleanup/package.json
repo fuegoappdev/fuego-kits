@@ -1,6 +1,6 @@
 {
   "name": "@fuegoapp/kit-auth-user-cleanup",
-  "version": "0.1.0-rc.0",
+  "version": "0.1.0-rc.1",
   "description": "Deletes, on a schedule, old anonymous accounts, password accounts never verified and, if asked, accounts inactive for a long time.",
   "license": "Apache-2.0",
   "author": "Fuego (https://fuegoapp.dev)",
@@ -12,9 +12,16 @@
   },
   "keywords": ["firebase", "function-kit", "cloud-functions", "fuego"],
   "main": "lib/index.js",
+  "types": "lib/index.d.ts",
   "exports": {
-    ".": "./lib/index.js",
-    "./lib": "./lib/lib.js"
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./lib": {
+      "types": "./lib/lib.d.ts",
+      "default": "./lib/lib.js"
+    }
   },
   "files": ["lib", "README.md", "CHANGELOG.md", "LICENSE"],
   "engines": {

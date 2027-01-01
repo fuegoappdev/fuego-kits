@@ -178,7 +178,7 @@ const config: ExtensionConfig = {
 export const apiVersion = '2022-11-15';
 
 /** The kit's version, as in package.json (tests/functions.test.ts checks it). */
-export const KIT_VERSION = '0.3.12-rc.0';
+export const KIT_VERSION = '0.3.12-rc.1';
 
 let stripeClient: Stripe | undefined;
 

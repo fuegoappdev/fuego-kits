@@ -10,7 +10,7 @@ const built = new URL("../lib/lib.js", import.meta.url);
 
 describe("./lib", () => {
     it("is the package's ./lib export", () => {
-        expect(pkg.exports["./lib"]).toBe("./lib/lib.js");
+        expect(pkg.exports["./lib"]).toEqual({ types: "./lib/lib.d.ts", default: "./lib/lib.js" });
     });
 
     it("requires no npm package", () => {
