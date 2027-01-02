@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-08",
+  "updatedAt": "2027-01-02",
   "publishers": {
     "firebase": {
       "name": "Firebase",
@@ -222,10 +222,11 @@
       "summary": "Post the changes of a Cloud Firestore collection to a URL, as signed JSON or as a Slack or Discord message.",
       "publisher": "fuego",
       "package": "@fuegoapp/kit-firestore-webhook",
-      "version": "0.1.0-rc.0",
+      "version": "0.1.0-rc.1",
       "status": "preview",
       "categories": ["integrations", "messaging"],
-      "icon": "IconWebhook"
+      "icon": "IconWebhook",
+      "versions": ["0.1.0-rc.0"]
     },
     {
       "id": "auth-user-document",
